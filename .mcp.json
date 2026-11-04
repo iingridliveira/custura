@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "custura-whatsapp": {
+      "command": "node",
+      "args": ["mcp/whatsapp/server.mjs"]
+    }
+  }
+}

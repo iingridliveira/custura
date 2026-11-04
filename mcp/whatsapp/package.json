@@ -1,0 +1,20 @@
+{
+  "name": "custura-whatsapp-mcp",
+  "version": "1.0.0",
+  "description": "MCP server que avisa sobre pedidos de costura recebidos no WhatsApp",
+  "scripts": {
+    "start": "node server.mjs",
+    "login": "node login.mjs"
+  },
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "private": "true",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "baileys": "^7.0.0-rc14",
+    "pino": "^10.4.0",
+    "qrcode-terminal": "^0.12.0",
+    "zod": "^4.6.7"
+  }
+}
