@@ -1,0 +1,31 @@
+# ADR 0001 — Armazenamento atrás de repositórios (Google Sheets no MVP)
+
+- **Status:** aceito
+- **Data:** 2026-12-03
+
+## Contexto
+
+Os requisitos (`specs/requisitos-sistema-costura-TDD.md`, seções 1, 9 e 14) pedem Google Sheets como
+armazenamento provisório e a possibilidade de migrar para PostgreSQL sem reescrever regras de
+negócio, painel Web ou aplicativo Mobile. Os testes não podem depender de uma planilha real.
+
+## Decisão
+
+- Cada aba da planilha corresponde a um repositório abstrato no backend
+  (`ClientesRepository`, `ServicosRepository`, `ExpedientesRepository`, `BloqueiosRepository`,
+  `ConfiguracoesRepository`, `AgendamentosRepository`), todos derivados de
+  `backend/src/common/repositorio.ts`.
+- O contrato é mínimo (`listar`, `buscarPorId`, `salvar`, `remover`). Filtros e regras ficam nos
+  serviços de negócio, não no armazenamento: uma planilha precisa ler a aba inteira de qualquer forma.
+- `backend/src/storage/storage.module.ts` é o único lugar que escolhe a implementação.
+- Existe uma implementação em memória (`storage/memoria/`), usada nos testes e no desenvolvimento
+  local. O adaptador do Google Sheets ainda não foi implementado.
+- Datas e horas são gravadas como texto local de America/Fortaleza (`AAAA-MM-DD` e `HH:mm`), que é
+  o que aparece legível na planilha. Só `criadoEm` é um instante ISO 8601.
+
+## Consequências
+
+- Trocar Sheets por PostgreSQL = escrever novos repositórios e mudar o `StorageModule`.
+- Enquanto o adaptador do Sheets não existir, os dados do backend somem ao reiniciar.
+- Com muito volume, o "lê tudo e filtra" fica lento; esse é um dos gatilhos para migrar
+  para PostgreSQL (seção 10 dos requisitos).
