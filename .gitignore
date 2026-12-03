@@ -1,1 +1,5 @@
 .claude/
+
+# Chaves de conta de serviço do Google (projeto-xxxxxxxxxxxx.json) e variáveis locais
+*-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].json
+.env
