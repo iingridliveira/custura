@@ -8,8 +8,8 @@ Web e um aplicativo. Requisitos completos em
 
 | Parte | Pasta | Situação |
 |---|---|---|
-| API (NestJS) | `backend/` | Clientes, serviços, expediente, bloqueios e agendamentos com testes. Dados **em memória**. |
-| Google Sheets | — | Ainda não implementado ([ADR 0001](docs/adr/0001-armazenamento-atras-de-repositorios.md)). |
+| API (NestJS) | `backend/` | Clientes, serviços, expediente, bloqueios e agendamentos com testes. |
+| Google Sheets | `backend/src/storage/google-sheets/` | Implementado. Sem configuração, o backend usa memória ([ADR 0001](docs/adr/0001-armazenamento-atras-de-repositorios.md)). |
 | Agente WhatsApp | `backend/src/agent/` | Ainda não implementado. Usará Baileys ([ADR 0002](docs/adr/0002-whatsapp-via-baileys.md)). |
 | Aviso de pedidos (legado) | `mcp/whatsapp/` | Servidor MCP que lê o WhatsApp e avisa sobre pedidos. Continua funcionando. |
 | Painel Web | `frontend/web/` | Ainda não criado. A página estática `index.html` é o protótipo visual. |
@@ -25,8 +25,22 @@ Web e um aplicativo. Requisitos completos em
 ```bash
 cd backend
 npm install
+cp ../.env.example .env  # e preencha (ver abaixo)
 npm run start:dev        # API em http://localhost:3000/api
 ```
+
+### Planilha do Google Sheets
+
+1. Crie uma planilha em branco e deixe o acesso como **Restrito**.
+2. No Google Cloud Console, ative a Google Sheets API, crie uma conta de serviço e baixe a chave JSON.
+   Guarde o JSON **fora do repositório** (por exemplo `~/.config/custura/google.json`).
+3. Compartilhe a planilha com o e-mail da conta de serviço, como **Editor**.
+4. Em `backend/.env`, preencha `GOOGLE_SHEETS_SPREADSHEET_ID` e `GOOGLE_APPLICATION_CREDENTIALS`.
+
+Ao iniciar, o backend cria as abas e cabeçalhos que faltarem, sem mexer no que já existe. Na
+planilha, `ativo` e `dia_inteiro` usam "sim"/"não" e `dia_semana` usa "segunda", "terca"...
+Linhas digitadas à mão sem `id` ganham um automaticamente. Se a planilha estiver fora do ar, a API
+responde 503 e nada é confirmado.
 
 Comandos de verificação:
 

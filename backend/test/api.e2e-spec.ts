@@ -5,6 +5,8 @@ import { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
 import { configurarApp } from '../src/configurar-app';
 import { Relogio, RelogioFixo } from '../src/common/relogio';
+import { ErroDeArmazenamento } from '../src/common/erros';
+import { ClientesRepository } from '../src/modules/customers/customers.repository';
 
 /** O corpo das respostas vem como `any`; aqui ele é lido como um registro de texto. */
 const corpo = (r: { body: unknown }) => r.body as Record<string, string>;
@@ -80,6 +82,23 @@ describe('API REST (e2e)', () => {
       .post('/api/clientes')
       .send({ nome: 'Bia', telefone: '85999998888' })
       .expect(409);
+  });
+
+  it('responde 503 sem confirmar nada quando a planilha está fora do ar', async () => {
+    const clientes = app.get(ClientesRepository);
+    jest
+      .spyOn(clientes, 'listar')
+      .mockRejectedValueOnce(
+        new ErroDeArmazenamento(
+          'O Google Sheets não respondeu agora. Tente de novo em instantes.',
+        ),
+      );
+    const res = await http
+      .post('/api/clientes')
+      .send({ nome: 'Ana', telefone: '85999998888' })
+      .expect(503);
+    expect(corpo(res).mensagem).toMatch(/Tente de novo/);
+    expect(await clientes.listar()).toEqual([]);
   });
 
   it('responde 404 para registro inexistente', async () => {

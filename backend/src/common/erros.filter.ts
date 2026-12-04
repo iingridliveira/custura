@@ -8,6 +8,7 @@ import type { Response } from 'express';
 import {
   ConflitoError,
   DadosInvalidosError,
+  ErroDeArmazenamento,
   ErroDeDominio,
   NaoEncontradoError,
 } from './erros';
@@ -23,7 +24,9 @@ export class ErrosDeDominioFilter implements ExceptionFilter {
           ? HttpStatus.NOT_FOUND
           : erro instanceof ConflitoError
             ? HttpStatus.CONFLICT
-            : HttpStatus.UNPROCESSABLE_ENTITY;
+            : erro instanceof ErroDeArmazenamento
+              ? HttpStatus.SERVICE_UNAVAILABLE
+              : HttpStatus.UNPROCESSABLE_ENTITY;
     host
       .switchToHttp()
       .getResponse<Response>()
