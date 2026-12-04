@@ -222,4 +222,25 @@ describe('API REST (e2e)', () => {
       .expect(200)
       .expect((r) => expect(corpo(r).status).toBe('concluido'));
   });
+
+  it('libera CORS só para páginas abertas neste computador', async () => {
+    await http
+      .get('/api/clientes')
+      .set('Origin', 'http://localhost:8081')
+      .expect(200)
+      .expect('Access-Control-Allow-Origin', 'http://localhost:8081');
+    await http
+      .options('/api/clientes')
+      .set('Origin', 'http://127.0.0.1:19006')
+      .set('Access-Control-Request-Method', 'PATCH')
+      .expect(204)
+      .expect('Access-Control-Allow-Origin', 'http://127.0.0.1:19006');
+    await http
+      .get('/api/clientes')
+      .set('Origin', 'http://site-qualquer.com')
+      .expect(200)
+      .expect((r) =>
+        expect(r.headers['access-control-allow-origin']).toBeUndefined(),
+      );
+  });
 });
