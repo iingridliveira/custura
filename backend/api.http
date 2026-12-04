@@ -1,0 +1,263 @@
+# Rotas da API do custura.
+#
+# Abra no VS Code com a extensão "REST Client" (humao.rest-client) e clique em "Send Request"
+# acima de cada bloco. Suba a API antes: `npm run start:dev` dentro de backend/.
+#
+# As requisições têm nome (# @name) e as seguintes reaproveitam os ids das respostas
+# anteriores. Rode na ordem, de cima para baixo, pelo menos uma vez cada "criar".
+#
+# ATENÇÃO: com GOOGLE_SHEETS_SPREADSHEET_ID preenchido no .env, tudo aqui grava na planilha
+# de verdade. Clientes, serviços e agendamentos não têm DELETE: só desativar ou cancelar.
+
+@base = http://127.0.0.1:3000/api
+
+# Data do teste: precisa estar entre amanhã e os próximos 30 dias (configuracoes.diasMaximosFuturo),
+# e @diaSemana precisa ser o dia da semana dela (0 = domingo ... 6 = sábado).
+@data = 2026-12-10
+@diaSemana = 4
+
+###############################################################################
+# Serviços
+###############################################################################
+
+### Listar todos os serviços
+GET {{base}}/servicos
+
+### Listar só os ativos
+GET {{base}}/servicos?ativos=true
+
+### Criar serviço (duracaoEstimada em minutos)
+# @name criarServico
+POST {{base}}/servicos
+Content-Type: application/json
+
+{
+  "nome": "Barra de calça 3",
+  "descricao": "Ajuste de comprimento",
+  "duracaoEstimada": 60
+}
+
+### Obter serviço
+GET {{base}}/servicos/{{criarServico.response.body.$.id}}
+
+### Alterar serviço (qualquer campo: nome, descricao, duracaoEstimada, ativo)
+PATCH {{base}}/servicos/{{criarServico.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "duracaoEstimada": 90
+}
+
+### Desativar serviço
+PATCH {{base}}/servicos/{{criarServico.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "ativo": false
+}
+
+###############################################################################
+# Clientes
+###############################################################################
+
+### Listar clientes
+GET {{base}}/clientes
+
+### Criar cliente (o telefone é normalizado para +55...)
+# @name criarCliente
+POST {{base}}/clientes
+Content-Type: application/json
+
+{
+  "nome": "Maria da Silva",
+  "telefone": "(85) 99999-0001",
+  "observacoes": "Prefere atendimento pela manhã"
+}
+
+### Buscar cliente pelo telefone (devolve lista com 0 ou 1 cliente)
+GET {{base}}/clientes?telefone=85999990001
+
+### Obter cliente
+GET {{base}}/clientes/{{criarCliente.response.body.$.id}}
+
+### Alterar cliente (nome, telefone, observacoes, ativo)
+PATCH {{base}}/clientes/{{criarCliente.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "observacoes": "Cliente desde 2026"
+}
+
+### Histórico de agendamentos do cliente
+GET {{base}}/clientes/{{criarCliente.response.body.$.id}}/agendamentos
+
+###############################################################################
+# Agenda: expediente, bloqueios, configurações e horários livres
+###############################################################################
+
+### Listar expedientes
+GET {{base}}/agenda/expedientes
+
+### Criar expediente de um dia da semana (intervalo é opcional)
+# @name criarExpediente
+POST {{base}}/agenda/expedientes
+Content-Type: application/json
+
+{
+  "diaSemana": {{diaSemana}},
+  "horaInicio": "08:00",
+  "horaFim": "17:00",
+  "intervaloInicio": "12:00",
+  "intervaloFim": "13:00"
+}
+
+### Substituir expediente (PUT: manda o expediente inteiro)
+PUT {{base}}/agenda/expedientes/{{criarExpediente.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "diaSemana": {{diaSemana}},
+  "horaInicio": "08:00",
+  "horaFim": "18:00",
+  "intervaloInicio": "12:00",
+  "intervaloFim": "13:00",
+  "ativo": true
+}
+
+### Listar bloqueios (de/ate opcionais, AAAA-MM-DD)
+GET {{base}}/agenda/bloqueios?de=2026-12-01&ate=2026-12-31
+
+### Criar bloqueio de parte do dia
+# @name criarBloqueio
+POST {{base}}/agenda/bloqueios
+Content-Type: application/json
+
+{
+  "data": "{{data}}",
+  "horaInicio": "14:00",
+  "horaFim": "15:00",
+  "motivo": "Dentista"
+}
+
+### Criar bloqueio de dia inteiro
+POST {{base}}/agenda/bloqueios
+Content-Type: application/json
+
+{
+  "data": "2026-12-25",
+  "diaInteiro": true,
+  "motivo": "Natal"
+}
+
+### Obter configurações da agenda
+GET {{base}}/agenda/configuracoes
+
+### Alterar configurações (só os campos enviados mudam)
+# tiposVisitaDisponiveis: "avaliacao" e/ou "execucao"
+PATCH {{base}}/agenda/configuracoes
+Content-Type: application/json
+
+{
+  "passoMin": 30,
+  "antecedenciaMinimaMin": 120,
+  "diasMaximosFuturo": 30,
+  "intervaloEntreAtendimentosMin": 0,
+  "tiposVisitaDisponiveis": ["avaliacao", "execucao"]
+}
+
+### Horários livres de um dia para um serviço
+GET {{base}}/agenda/horarios-livres?data={{data}}&servicoId={{criarServico.response.body.$.id}}
+
+###############################################################################
+# Agendamentos
+###############################################################################
+
+### Listar agendamentos (de, ate e status são opcionais)
+# status: solicitado | confirmado | concluido | cancelado
+GET {{base}}/agendamentos?de=2026-12-01&ate=2026-12-31
+
+### Criar agendamento (origem: "web" ou "mobile"; tipoVisita: "avaliacao" ou "execucao")
+# @name criarAgendamento
+POST {{base}}/agendamentos
+Content-Type: application/json
+
+{
+  "clienteId": "{{criarCliente.response.body.$.id}}",
+  "servicoId": "{{criarServico.response.body.$.id}}",
+  "data": "{{data}}",
+  "horaInicio": "09:00",
+  "tipoVisita": "execucao",
+  "descricao": "Duas calças jeans",
+  "observacoes": "",
+  "origem": "web"
+}
+
+### Obter agendamento
+GET {{base}}/agendamentos/{{criarAgendamento.response.body.$.id}}
+
+### Alterar descrição, observações ou tipo de visita
+PATCH {{base}}/agendamentos/{{criarAgendamento.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "observacoes": "Trazer a calça lavada"
+}
+
+### Mudar status
+PATCH {{base}}/agendamentos/{{criarAgendamento.response.body.$.id}}/status
+Content-Type: application/json
+
+{
+  "status": "concluido"
+}
+
+### Remarcar
+POST {{base}}/agendamentos/{{criarAgendamento.response.body.$.id}}/remarcar
+Content-Type: application/json
+
+{
+  "data": "{{data}}",
+  "horaInicio": "10:00"
+}
+
+### Cancelar
+POST {{base}}/agendamentos/{{criarAgendamento.response.body.$.id}}/cancelar
+
+###############################################################################
+# Erros esperados
+###############################################################################
+
+### 409: horário bloqueado (cai no bloqueio das 14:00)
+POST {{base}}/agendamentos
+Content-Type: application/json
+
+{
+  "clienteId": "{{criarCliente.response.body.$.id}}",
+  "servicoId": "{{criarServico.response.body.$.id}}",
+  "data": "{{data}}",
+  "horaInicio": "14:00",
+  "tipoVisita": "execucao",
+  "origem": "web"
+}
+
+### 400: telefone inválido
+POST {{base}}/clientes
+Content-Type: application/json
+
+{
+  "nome": "Teste",
+  "telefone": "123"
+}
+
+### 404: agendamento inexistente
+GET {{base}}/agendamentos/nao-existe
+
+###############################################################################
+# Remoções (só expediente e bloqueio têm DELETE)
+###############################################################################
+
+### Remover bloqueio
+DELETE {{base}}/agenda/bloqueios/{{criarBloqueio.response.body.$.id}}
+
+### Remover expediente
+DELETE {{base}}/agenda/expedientes/{{criarExpediente.response.body.$.id}}
