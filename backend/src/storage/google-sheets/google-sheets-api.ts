@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { GoogleAuth } from 'google-auth-library';
 import { ErroDeArmazenamento } from '../../common/erros';
 import { ClienteSheets } from './cliente-sheets';
@@ -17,11 +18,22 @@ export interface Resposta {
 export type Transporte = (req: Requisicao) => Promise<Resposta>;
 
 const BASE = 'https://sheets.googleapis.com/v4/spreadsheets';
-const TENTATIVAS = 3;
 const TEMPORARIOS = [429, 500, 502, 503, 504];
+/** Falhas temporárias comuns: 3 tentativas, esperando 1 s e 2 s. */
+const TENTATIVAS = 3;
+const ESPERA_BASE_MS = 1000;
+/**
+ * 429 = estourou a cota por minuto (60 leituras na conta gratuita). Esperar 1 a 2 s não
+ * adianta: são 5 tentativas, esperando 2, 4, 8 e 16 s (cerca de 30 s no total).
+ */
+const TENTATIVAS_COTA = 5;
+const ESPERA_BASE_COTA_MS = 2000;
 
 const esperarDeVerdade = (ms: number) =>
   new Promise<void>((r) => setTimeout(r, ms));
+
+const logger = new Logger('GoogleSheets');
+const avisarNoLog = (mensagem: string) => logger.warn(mensagem);
 
 /** `'Aba'!A1` com aspas escapadas, pronto para ir na URL. */
 const intervalo = (aba: string, celula = '') =>
@@ -37,22 +49,39 @@ export class GoogleSheetsApi extends ClienteSheets {
     private readonly planilhaId: string,
     private readonly transporte: Transporte,
     private readonly esperar: (ms: number) => Promise<void> = esperarDeVerdade,
+    private readonly avisar: (mensagem: string) => void = avisarNoLog,
   ) {
     super();
   }
 
   private async enviar(req: Requisicao): Promise<unknown> {
     let status = 0;
-    for (let tentativa = 1; tentativa <= TENTATIVAS; tentativa++) {
-      if (tentativa > 1) await this.esperar(1000 * 2 ** (tentativa - 2));
+    for (let tentativa = 1; ; tentativa++) {
+      let causa: string;
       try {
         const resposta = await this.transporte(req);
         status = resposta.status;
         if (status >= 200 && status < 300) return resposta.data;
-        if (!TEMPORARIOS.includes(status)) break;
-      } catch {
+        causa = `HTTP ${status}`;
+      } catch (erro) {
         status = 0; // falha de rede: também vale tentar de novo
+        causa = erro instanceof Error ? erro.message : String(erro);
       }
+      const cota = status === 429;
+      const limite = cota ? TENTATIVAS_COTA : TENTATIVAS;
+      const temporario = status === 0 || TEMPORARIOS.includes(status);
+      const caminho = req.url.slice(BASE.length + 1 + this.planilhaId.length);
+      this.avisar(
+        `${req.method} ${decodeURIComponent(caminho)} falhou (${causa}), tentativa ${tentativa} de ${temporario ? limite : 1}.`,
+      );
+      if (!temporario || tentativa >= limite) break;
+      const base = cota ? ESPERA_BASE_COTA_MS : ESPERA_BASE_MS;
+      await this.esperar(base * 2 ** (tentativa - 1));
+    }
+    if (status === 429) {
+      throw new ErroDeArmazenamento(
+        'O Google Sheets está recebendo pedidos demais agora. Tente de novo em um minuto.',
+      );
     }
     if (status === 403) {
       throw new ErroDeArmazenamento(

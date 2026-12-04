@@ -35,5 +35,7 @@ negócio, painel Web ou aplicativo Mobile. Os testes não podem depender de uma 
 - Sem `GOOGLE_SHEETS_SPREADSHEET_ID`, os dados do backend somem ao reiniciar.
 - Cada operação lê a aba inteira (o limite gratuito da API é de 60 leituras por minuto por
   usuário). Serve para o volume de um ateliê; um cache curto pode entrar se necessário.
+- Quando o Google responde 429 (cota estourada), o adaptador espera até cerca de 30 s antes de
+  desistir com 503, então uma requisição pode demorar. Cada falha vai para o log com a causa.
 - Com muito volume, o "lê tudo e filtra" fica lento; esse é um dos gatilhos para migrar
   para PostgreSQL (seção 10 dos requisitos).
