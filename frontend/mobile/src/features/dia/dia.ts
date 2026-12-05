@@ -1,6 +1,10 @@
 import type { Agendamento, Bloqueio, DiaDaAgenda, FaixaDeHorario } from '@/api/tipos';
 import { ehPeriodo, tituloDoBloqueio } from '@/features/bloqueios/bloqueios';
 import { cabeNaFaixa } from '@/features/semana/semana-padrao';
+import { somarDias } from '@/lib/datas';
+
+/** Maior intervalo que `GET /agenda/dias` aceita de uma vez. */
+export const DIAS_POR_CONSULTA = 62;
 
 /** O que a folha "Disponibilidade do dia" oferece (SPEC-03, item 4.2). */
 export type AcaoDoDia = 'mudar' | 'voltar' | 'fechar' | 'reabrir' | 'periodo';
@@ -62,4 +66,24 @@ export function agendamentosForaDasFaixas(
         !faixas.some((f) => cabeNaFaixa(a, f)),
     )
     .sort((a, b) => a.horaInicio.localeCompare(b.horaInicio));
+}
+
+/**
+ * Datas em que a semana padrão não vale: têm horário especial ou estão fechadas por
+ * bloqueio de dia inteiro. Mudar a semana padrão não muda o horário delas.
+ */
+export function datasQueNaoSeguemOPadrao(dias: DiaDaAgenda[]): Set<string> {
+  return new Set(
+    dias.filter((d) => d.situacao === 'especial' || d.bloqueios.some((b) => b.diaInteiro)).map((d) => d.data),
+  );
+}
+
+/** Divide `de`–`ate` em pedaços que cabem numa consulta de `GET /agenda/dias`. */
+export function janelasDeConsulta(de: string, ate: string): [string, string][] {
+  const janelas: [string, string][] = [];
+  for (let inicio = de; inicio <= ate; inicio = somarDias(inicio, DIAS_POR_CONSULTA)) {
+    const fim = somarDias(inicio, DIAS_POR_CONSULTA - 1);
+    janelas.push([inicio, fim < ate ? fim : ate]);
+  }
+  return janelas;
 }

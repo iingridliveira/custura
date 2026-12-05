@@ -116,4 +116,10 @@ describe('agendamentosForaDoHorario', () => {
     );
     expect(fora.map((a) => a.id)).toEqual(['2026-12-07-09:00']);
   });
+
+  it('ignora datas que não seguem a semana padrão (horário especial ou dia bloqueado)', () => {
+    const lista = [agendamento('2026-12-07', '09:00', '10:00'), agendamento('2026-12-14', '09:00', '10:00')];
+    const fora = agendamentosForaDoHorario(lista, 1, [], '2026-12-03', new Set(['2026-12-07']));
+    expect(fora.map((a) => a.data)).toEqual(['2026-12-14']);
+  });
 });

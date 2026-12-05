@@ -76,19 +76,22 @@ export function cabeNaFaixa(a: Agendamento, f: Faixa): boolean {
 /**
  * Agendamentos ainda ativos, de `hoje` em diante, que ficariam fora do horário se o
  * dia da semana passasse a ter só estas faixas. Mudar o horário não cancela nada:
- * a lista serve para avisar a Dona Rosa antes de salvar.
+ * a lista serve para avisar a Dona Rosa antes de salvar. Datas em `ignorar` (com
+ * horário especial ou fechadas por bloqueio) não seguem a semana padrão e ficam de fora.
  */
 export function agendamentosForaDoHorario(
   agendamentos: Agendamento[],
   diaSemana: number,
   faixas: Faixa[],
   hoje: string,
+  ignorar: ReadonlySet<string> = new Set(),
 ): Agendamento[] {
   return agendamentos
     .filter(
       (a) =>
         (a.status === 'solicitado' || a.status === 'confirmado') &&
         a.data >= hoje &&
+        !ignorar.has(a.data) &&
         diaDaSemana(a.data) === diaSemana &&
         !faixas.some((f) => cabeNaFaixa(a, f)),
     )

@@ -1,5 +1,12 @@
 import type { Agendamento, Bloqueio, DiaDaAgenda } from '@/api/tipos';
-import { acoesDoDia, agendamentosForaDasFaixas, descreverSituacao, periodoDoDia } from './dia';
+import {
+  acoesDoDia,
+  agendamentosForaDasFaixas,
+  datasQueNaoSeguemOPadrao,
+  descreverSituacao,
+  janelasDeConsulta,
+  periodoDoDia,
+} from './dia';
 
 const HOJE = '2026-12-03';
 
@@ -119,5 +126,29 @@ describe('agendamentosForaDasFaixas', () => {
       { horaInicio: '14:00', horaFim: '16:00' },
     ]);
     expect(fora.map((a) => a.id)).toEqual(['11:00']);
+  });
+});
+
+describe('datasQueNaoSeguemOPadrao', () => {
+  it('junta as datas com horário especial e as fechadas por bloqueio de dia inteiro', () => {
+    const datas = datasQueNaoSeguemOPadrao([
+      dia({ data: '2026-12-07' }),
+      dia({ data: '2026-12-08', situacao: 'especial' }),
+      dia({ data: '2026-12-09', situacao: 'fechado', faixas: [], bloqueios: [folga] }),
+      dia({ data: '2026-12-10', situacao: 'fechado', faixas: [] }),
+      dia({ data: '2026-12-11', bloqueios: [medico] }),
+    ]);
+    expect([...datas].sort()).toEqual(['2026-12-08', '2026-12-09']);
+  });
+});
+
+describe('janelasDeConsulta', () => {
+  it('divide um intervalo longo em pedaços de até 62 dias', () => {
+    expect(janelasDeConsulta('2026-12-01', '2026-12-31')).toEqual([['2026-12-01', '2026-12-31']]);
+    expect(janelasDeConsulta('2026-12-01', '2027-03-15')).toEqual([
+      ['2026-12-01', '2027-01-31'],
+      ['2027-02-01', '2027-03-15'],
+    ]);
+    expect(janelasDeConsulta('2026-12-10', '2026-12-09')).toEqual([]);
   });
 });

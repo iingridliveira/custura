@@ -19,7 +19,8 @@ import {
   type Faixa,
 } from '@/features/semana/semana-padrao';
 import { useCarregar } from '@/hooks/useCarregar';
-import { dataPorExtenso, hojeEmFortaleza } from '@/lib/datas';
+import { datasQueNaoSeguemOPadrao, janelasDeConsulta } from '@/features/dia/dia';
+import { dataPorExtenso, diaDaSemana, hojeEmFortaleza } from '@/lib/datas';
 import { cores, espacos, raios } from '@/tema/tokens';
 
 interface Confirmacao {
@@ -49,7 +50,16 @@ export default function DiaDaSemanaPadrao() {
       api.agendamentos.listar({ de: hoje }),
       api.clientes.listar(),
     ]);
+    // Só importam as datas dos agendamentos ativos deste dia da semana.
+    const datas = agendamentos
+      .filter((a) => a.data >= hoje && diaDaSemana(a.data) === diaSemana && a.status !== 'cancelado')
+      .map((a) => a.data)
+      .sort();
+    const dias = datas.length
+      ? (await Promise.all(janelasDeConsulta(hoje, datas[datas.length - 1]).map(([de, ate]) => api.agenda.dias(de, ate)))).flat()
+      : [];
     return {
+      foraDoPadrao: datasQueNaoSeguemOPadrao(dias),
       faixas: expedientes
         .filter((e) => e.ativo && e.diaSemana === diaSemana)
         .sort((a, b) => a.horaInicio.localeCompare(b.horaInicio)),
@@ -70,12 +80,16 @@ export default function DiaDaSemanaPadrao() {
       </Tela>
     );
   }
-  const { faixas, agendamentos, nomes } = dados.dados;
+  const { faixas, agendamentos, nomes, foraDoPadrao } = dados.dados;
 
   /** Agendamentos que hoje cabem no horário e deixariam de caber com as faixas novas. */
   function afetados(novas: Faixa[]): Agendamento[] {
-    const jaFora = new Set(agendamentosForaDoHorario(agendamentos, diaSemana, faixas, hoje).map((a) => a.id));
-    return agendamentosForaDoHorario(agendamentos, diaSemana, novas, hoje).filter((a) => !jaFora.has(a.id));
+    const jaFora = new Set(
+      agendamentosForaDoHorario(agendamentos, diaSemana, faixas, hoje, foraDoPadrao).map((a) => a.id),
+    );
+    return agendamentosForaDoHorario(agendamentos, diaSemana, novas, hoje, foraDoPadrao).filter(
+      (a) => !jaFora.has(a.id),
+    );
   }
 
   function listar(lista: Agendamento[]): string {
