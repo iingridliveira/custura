@@ -12,6 +12,7 @@ import { Tela } from '@/components/Tela';
 import { Texto } from '@/components/Texto';
 import { LinhaDoDia } from '@/features/agenda/LinhaDoDia';
 import { montarLinhaDoDia } from '@/features/agenda/linha-do-dia';
+import { descreverSituacao } from '@/features/dia/dia';
 import { useDadosDaAgenda } from '@/features/agenda/useDadosDaAgenda';
 import { ItemDeAgendamento } from '@/features/agendamentos/ItemDeAgendamento';
 import { resumirDia } from '@/features/inicio/resumo-do-dia';
@@ -78,7 +79,7 @@ export default function Inicio() {
           d.clientes.get(clienteId)?.nome ?? 'Cliente não encontrada';
         const linha = montarLinhaDoDia({
           data: hoje,
-          expedientes: d.expedientes,
+          faixas: d.dias.get(hoje)?.faixas ?? [],
           bloqueios: d.bloqueios,
           agendamentos: d.agendamentos,
         });
@@ -139,7 +140,7 @@ export default function Inicio() {
                 <EstadoVazio
                   icone="sun"
                   titulo="Nada marcado para hoje"
-                  texto="Hoje não tem expediente nem atendimentos. Use Novo agendamento para marcar alguém."
+                  texto={`${d.dias.get(hoje) ? descreverSituacao(d.dias.get(hoje)!) : 'Hoje não tem expediente'}. Para mudar só o dia de hoje, use Disponibilidade do dia na Agenda.`}
                 />
               )}
             </Secao>

@@ -1,14 +1,11 @@
-import type { Agendamento, Bloqueio, Expediente } from '@/api/tipos';
+import type { Agendamento, Bloqueio, FaixaDeHorario } from '@/api/tipos';
 import { montarLinhaDoDia } from './linha-do-dia';
 
-const quinta: Expediente = {
-  id: 'e1',
-  diaSemana: 4,
+const quinta: FaixaDeHorario = {
   horaInicio: '08:00',
   horaFim: '17:00',
   intervaloInicio: '12:00',
   intervaloFim: '13:00',
-  ativo: true,
 };
 
 function agendamento(
@@ -47,7 +44,7 @@ describe('montarLinhaDoDia', () => {
     };
     const linha = montarLinhaDoDia({
       data: '2026-12-10',
-      expedientes: [quinta],
+      faixas: [quinta],
       bloqueios: [bloqueio],
       agendamentos: [agendamento('09:00', '10:00')],
     });
@@ -65,7 +62,7 @@ describe('montarLinhaDoDia', () => {
   it('não ocupa a agenda com atendimentos cancelados', () => {
     const linha = montarLinhaDoDia({
       data: '2026-12-10',
-      expedientes: [quinta],
+      faixas: [quinta],
       bloqueios: [],
       agendamentos: [agendamento('09:00', '10:00', { status: 'cancelado' })],
     });
@@ -75,7 +72,7 @@ describe('montarLinhaDoDia', () => {
   it('mostra o dia inteiro bloqueado quando há folga', () => {
     const linha = montarLinhaDoDia({
       data: '2026-12-10',
-      expedientes: [quinta],
+      faixas: [quinta],
       bloqueios: [
         { id: 'b1', data: '2026-12-10', dataFim: '2026-12-10', motivo: 'Folga', diaInteiro: true },
       ],
@@ -91,10 +88,27 @@ describe('montarLinhaDoDia', () => {
     ]);
   });
 
+  it('com duas faixas, mostra os livres de cada uma e nada no buraco entre elas', () => {
+    const linha = montarLinhaDoDia({
+      data: '2026-12-10',
+      faixas: [
+        { horaInicio: '14:00', horaFim: '16:00' },
+        { horaInicio: '08:00', horaFim: '10:00' },
+      ],
+      bloqueios: [],
+      agendamentos: [agendamento('08:00', '09:00')],
+    });
+    expect(linha.map((t) => [t.tipo, t.inicio, t.fim])).toEqual([
+      ['agendamento', '08:00', '09:00'],
+      ['livre', '09:00', '10:00'],
+      ['livre', '14:00', '16:00'],
+    ]);
+  });
+
   it('mostra o dia bloqueado quando ele está no meio de um período', () => {
     const linha = montarLinhaDoDia({
       data: '2026-12-10',
-      expedientes: [quinta],
+      faixas: [quinta],
       bloqueios: [
         { id: 'b1', data: '2026-12-08', dataFim: '2026-12-12', motivo: 'Viagem', diaInteiro: true },
       ],
@@ -108,7 +122,7 @@ describe('montarLinhaDoDia', () => {
   it('mantém atendimentos fora do expediente visíveis, sem inventar horário livre', () => {
     const linha = montarLinhaDoDia({
       data: '2026-12-13',
-      expedientes: [quinta],
+      faixas: [],
       bloqueios: [],
       agendamentos: [agendamento('10:00', '11:00', { data: '2026-12-13' })],
     });
@@ -119,18 +133,7 @@ describe('montarLinhaDoDia', () => {
     expect(
       montarLinhaDoDia({
         data: '2026-12-13',
-        expedientes: [quinta],
-        bloqueios: [],
-        agendamentos: [],
-      }),
-    ).toEqual([]);
-  });
-
-  it('ignora expediente desativado', () => {
-    expect(
-      montarLinhaDoDia({
-        data: '2026-12-10',
-        expedientes: [{ ...quinta, ativo: false }],
+        faixas: [],
         bloqueios: [],
         agendamentos: [],
       }),

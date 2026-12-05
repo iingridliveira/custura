@@ -94,4 +94,23 @@ describe('cliente da API', () => {
     ]);
     expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ ...faixa, horaFim: '13:00' });
   });
+
+  it('consulta os dias e muda ou desfaz o horário de uma data', async () => {
+    const fetch = jest
+      .fn()
+      .mockResolvedValueOnce(respostaJson(200, []))
+      .mockResolvedValueOnce(respostaJson(200, []))
+      .mockResolvedValueOnce(respostaJson(204, undefined));
+    const api = criarApi('http://api.local/api', fetch);
+    const faixas = [{ horaInicio: '09:00', horaFim: '13:00' }];
+    await api.agenda.dias('2026-12-01', '2026-12-31');
+    await api.agenda.mudarHorariosDoDia('2026-12-12', faixas);
+    await api.agenda.voltarAoPadrao('2026-12-12');
+    expect(fetch.mock.calls.map(([url, init]) => `${init.method} ${url}`)).toEqual([
+      'GET http://api.local/api/agenda/dias?de=2026-12-01&ate=2026-12-31',
+      'PUT http://api.local/api/agenda/dias/2026-12-12/horarios',
+      'DELETE http://api.local/api/agenda/dias/2026-12-12/horarios',
+    ]);
+    expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ faixas });
+  });
 });

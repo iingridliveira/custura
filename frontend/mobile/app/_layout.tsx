@@ -63,6 +63,7 @@ export default function LayoutRaiz() {
           />
           <Stack.Screen name="servico/[id]" options={{ title: 'Serviço' }} />
           <Stack.Screen name="semana/[dia]" options={{ title: 'Semana padrão' }} />
+          <Stack.Screen name="dia/[data]" options={{ title: 'Horário do dia' }} />
           <Stack.Screen
             name="bloqueio/novo"
             options={{ title: 'Bloquear horário', presentation: 'modal' }}

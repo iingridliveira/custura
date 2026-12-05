@@ -8,7 +8,7 @@
     especificação principal)
 -   **Escopo:** Backend e aplicativo Mobile; o painel Web e o agente do
     WhatsApp passam a respeitar as mesmas regras
--   **Status:** Proposta
+-   **Status:** Implementada (as três partes)
 
 ------------------------------------------------------------------------
 

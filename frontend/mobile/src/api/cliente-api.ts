@@ -4,7 +4,9 @@ import type {
   Cliente,
   Configuracoes,
   DadosDeFaixa,
+  DiaDaAgenda,
   Expediente,
+  FaixaDeHorario,
   NovoAgendamento,
   NovoBloqueio,
   Servico,
@@ -104,6 +106,10 @@ export function criarApi(base: string, fetchFn: Fetch = fetch) {
       criarBloqueio: (dados: NovoBloqueio) =>
         pedir<Bloqueio>('POST', '/agenda/bloqueios', dados),
       removerBloqueio: (id: string) => pedir<void>('DELETE', `/agenda/bloqueios/${id}`),
+      dias: (de: string, ate: string) => pedir<DiaDaAgenda[]>('GET', `/agenda/dias${consulta({ de, ate })}`),
+      mudarHorariosDoDia: (data: string, faixas: FaixaDeHorario[]) =>
+        pedir<unknown>('PUT', `/agenda/dias/${data}/horarios`, { faixas }),
+      voltarAoPadrao: (data: string) => pedir<void>('DELETE', `/agenda/dias/${data}/horarios`),
       configuracoes: () => pedir<Configuracoes>('GET', '/agenda/configuracoes'),
     },
     agendamentos: {

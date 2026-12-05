@@ -61,7 +61,8 @@ export function validarFaixa(c: CamposDaFaixa): Partial<CamposDaFaixa> {
   return erros;
 }
 
-function cabeNaFaixa(a: Agendamento, f: Faixa): boolean {
+/** Diz se o agendamento cabe inteiro na faixa, sem tocar o intervalo dela. */
+export function cabeNaFaixa(a: Agendamento, f: Faixa): boolean {
   const inicio = paraMinutos(a.horaInicio);
   const fim = paraMinutos(a.horaFim);
   if (inicio < paraMinutos(f.horaInicio) || fim > paraMinutos(f.horaFim)) return false;

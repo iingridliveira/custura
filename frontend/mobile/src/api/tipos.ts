@@ -64,6 +64,26 @@ export type DadosDeFaixa = Pick<
   'diaSemana' | 'horaInicio' | 'horaFim' | 'intervaloInicio' | 'intervaloFim'
 >;
 
+/** Faixa de atendimento de um dia, com intervalo opcional dentro dela. */
+export interface FaixaDeHorario {
+  horaInicio: string;
+  horaFim: string;
+  intervaloInicio?: string;
+  intervaloFim?: string;
+}
+
+export type SituacaoDoDia = 'padrao' | 'especial' | 'fechado';
+
+/** Um dia como o backend o vê (`GET /agenda/dias`). */
+export interface DiaDaAgenda {
+  data: string;
+  situacao: SituacaoDoDia;
+  /** Faixas que valem no dia; vazia quando ele está fechado. */
+  faixas: FaixaDeHorario[];
+  /** Bloqueios que tocam o dia, de horas ou de dia inteiro. */
+  bloqueios: Bloqueio[];
+}
+
 export interface Bloqueio {
   id: string;
   data: string;
