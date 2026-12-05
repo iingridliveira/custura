@@ -13,7 +13,7 @@ Web e um aplicativo. Requisitos completos em
 | Agente WhatsApp | `backend/src/agent/` | Ainda não implementado. Usará Baileys ([ADR 0002](docs/adr/0002-whatsapp-via-baileys.md)). |
 | Aviso de pedidos (legado) | `mcp/whatsapp/` | Servidor MCP que lê o WhatsApp e avisa sobre pedidos. Continua funcionando. |
 | Painel Web | `frontend/web/` | Ainda não criado. A página estática `index.html` é o protótipo visual. |
-| App Mobile | `frontend/mobile/` | Ainda não criado. |
+| App Mobile | `frontend/mobile/` | Primeira etapa: Início, Agenda (dia, semana e mês), agendamentos, clientes, serviços, bloqueios e semana padrão (horários de atendimento). Sem login, pois o backend ainda não tem autenticação. |
 | Autenticação | — | Ainda não implementada: **não exponha a API fora da sua máquina**. |
 
 ## Pré-requisitos
@@ -71,13 +71,43 @@ Todas com prefixo `/api`. Erros voltam como `{ "mensagem": "..." }` com status 4
 | `PATCH /agendamentos/:id`, `PATCH /agendamentos/:id/status` | Observações, tipo de visita, status |
 | `POST /agendamentos/:id/cancelar`, `POST /agendamentos/:id/remarcar` | Cancela (sem apagar) / remarca |
 
+## App Mobile
+
+React Native + Expo (SDK 58), com a identidade de
+[`specs/SPEC-02-design-atelie-da-dona-rosa.md`](specs/SPEC-02-design-atelie-da-dona-rosa.md).
+Precisa do backend rodando.
+
+```bash
+cd frontend/mobile
+npm install
+npm start                # abre o Expo; tecle "a" para o emulador Android ou "w" para o navegador
+```
+
+Endereço da API: no emulador Android o app usa `http://10.0.2.2:3000/api` (o computador visto de
+dentro do emulador); no iOS e na web, `http://127.0.0.1:3000/api`. Para outro endereço, crie
+`frontend/mobile/.env` com `EXPO_PUBLIC_API_URL=...`.
+
+- **Celular de verdade (Expo Go):** o backend só aceita conexões do próprio computador. Para o
+  celular alcançar, seria preciso rodar o backend com `HOST=0.0.0.0` e apontar
+  `EXPO_PUBLIC_API_URL` para o IP do computador. Enquanto a API não tiver login, isso deixa os dados
+  das clientes abertos para qualquer aparelho na mesma rede Wi-Fi: faça só em rede de confiança.
+- **Navegador:** `npm run web`. O backend libera CORS só para páginas em `localhost`/`127.0.0.1`.
+
+Comandos de verificação:
+
+```bash
+npm test                 # testes (Jest + React Native Testing Library)
+npm run typecheck
+npm run lint
+```
+
 ## Ferramentas de teste
 
 | Projeto | Ferramentas |
 |---|---|
 | Backend | Jest, Supertest |
 | Web (previsto) | Vitest, React Testing Library |
-| Mobile (previsto) | Jest, React Native Testing Library |
+| Mobile | Jest (jest-expo), React Native Testing Library |
 | E2E (previsto) | Playwright |
 
 ## Para quem for contribuir

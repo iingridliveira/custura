@@ -1,0 +1,92 @@
+/**
+ * Formatos devolvidos pela API do backend (`backend/src/modules/`).
+ * Datas são texto local de America/Fortaleza: `AAAA-MM-DD` e `HH:mm`.
+ */
+
+export type StatusAgendamento =
+  | 'solicitado'
+  | 'confirmado'
+  | 'concluido'
+  | 'cancelado';
+export type Origem = 'whatsapp' | 'web' | 'mobile';
+export type TipoVisita = 'avaliacao' | 'execucao';
+
+export interface Cliente {
+  id: string;
+  nome: string;
+  /** E.164, por exemplo +5585999998888. */
+  telefone: string;
+  dataCadastro: string;
+  observacoes: string;
+  ativo: boolean;
+}
+
+export interface Servico {
+  id: string;
+  nome: string;
+  descricao: string;
+  /** Em minutos. */
+  duracaoEstimada: number;
+  ativo: boolean;
+}
+
+export interface Agendamento {
+  id: string;
+  clienteId: string;
+  data: string;
+  horaInicio: string;
+  horaFim: string;
+  servicoId: string;
+  /** Nome do serviço no momento da marcação. */
+  servico: string;
+  descricao: string;
+  tipoVisita: TipoVisita;
+  status: StatusAgendamento;
+  origem: Origem;
+  observacoes: string;
+  criadoEm: string;
+}
+
+export interface Expediente {
+  id: string;
+  /** 0 = domingo ... 6 = sábado. */
+  diaSemana: number;
+  horaInicio: string;
+  horaFim: string;
+  intervaloInicio?: string;
+  intervaloFim?: string;
+  ativo: boolean;
+}
+
+/** Faixa de horário de um dia da semana, como o app envia para criar ou alterar. */
+export type DadosDeFaixa = Pick<
+  Expediente,
+  'diaSemana' | 'horaInicio' | 'horaFim' | 'intervaloInicio' | 'intervaloFim'
+>;
+
+export interface Bloqueio {
+  id: string;
+  data: string;
+  horaInicio?: string;
+  horaFim?: string;
+  motivo: string;
+  diaInteiro: boolean;
+}
+
+export interface Configuracoes {
+  tiposVisitaDisponiveis: TipoVisita[];
+  passoMin: number;
+  antecedenciaMinimaMin: number;
+  diasMaximosFuturo: number;
+  intervaloEntreAtendimentosMin: number;
+}
+
+export interface NovoAgendamento {
+  clienteId: string;
+  servicoId: string;
+  data: string;
+  horaInicio: string;
+  tipoVisita: TipoVisita;
+  descricao?: string;
+  observacoes?: string;
+}
