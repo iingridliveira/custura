@@ -87,6 +87,7 @@ describe('calcularHorariosLivres', () => {
         {
           id: 'b1',
           data: SEGUNDA,
+          dataFim: SEGUNDA,
           horaInicio: '09:30',
           horaFim: '10:30',
           motivo: 'médico',
@@ -100,16 +101,61 @@ describe('calcularHorariosLivres', () => {
   it('não oferece nada em dia inteiro bloqueado', () => {
     const ctx = contexto({
       bloqueios: [
-        { id: 'b1', data: SEGUNDA, motivo: 'folga', diaInteiro: true },
+        {
+          id: 'b1',
+          data: SEGUNDA,
+          dataFim: SEGUNDA,
+          motivo: 'folga',
+          diaInteiro: true,
+        },
       ],
     });
     expect(calcularHorariosLivres(ctx)).toEqual([]);
   });
 
+  it('um período fecha do primeiro ao último dia, sem tocar nos vizinhos', () => {
+    // Férias de terça 22/12 a terça 05/01, com expediente todos os dias.
+    const todosOsDias = [0, 1, 2, 3, 4, 5, 6].map((diaSemana) => ({
+      id: `e${diaSemana}`,
+      diaSemana,
+      horaInicio: '08:00',
+      horaFim: '12:00',
+      ativo: true,
+    }));
+    const livres = (data: string) =>
+      calcularHorariosLivres(
+        contexto({
+          data,
+          expedientes: todosOsDias,
+          configuracoes: { ...contexto().configuracoes, diasMaximosFuturo: 60 },
+          bloqueios: [
+            {
+              id: 'ferias',
+              data: '2026-12-22',
+              dataFim: '2027-01-05',
+              motivo: 'Férias',
+              diaInteiro: true,
+            },
+          ],
+        }),
+      );
+    expect(livres('2026-12-22')).toEqual([]);
+    expect(livres('2026-12-31')).toEqual([]);
+    expect(livres('2027-01-05')).toEqual([]);
+    expect(livres('2026-12-21')).toHaveLength(4);
+    expect(livres('2027-01-06')).toHaveLength(4);
+  });
+
   it('ignora bloqueio de outra data', () => {
     const ctx = contexto({
       bloqueios: [
-        { id: 'b1', data: '2026-12-14', motivo: 'folga', diaInteiro: true },
+        {
+          id: 'b1',
+          data: '2026-12-14',
+          dataFim: '2026-12-14',
+          motivo: 'folga',
+          diaInteiro: true,
+        },
       ],
     });
     expect(calcularHorariosLivres(ctx)).toHaveLength(4);

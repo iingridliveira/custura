@@ -65,6 +65,35 @@ describe('repositórios no Google Sheets', () => {
       ]);
     });
 
+    it('acrescenta data_fim em Bloqueios antigos, sem mexer nas linhas', async () => {
+      planilha.abas.set('Bloqueios', [
+        ['id', 'data', 'hora_inicio', 'hora_fim', 'motivo', 'dia_inteiro'],
+        ['b1', '2026-12-07', '', '', 'folga', 'sim'],
+      ]);
+      await garantirEstrutura(planilha);
+      expect(planilha.abas.get('Bloqueios')).toEqual([
+        [
+          'id',
+          'data',
+          'hora_inicio',
+          'hora_fim',
+          'motivo',
+          'dia_inteiro',
+          'data_fim',
+        ],
+        ['b1', '2026-12-07', '', '', 'folga', 'sim'],
+      ]);
+      expect(await new BloqueiosSheets(planilha).listar()).toEqual([
+        {
+          id: 'b1',
+          data: '2026-12-07',
+          dataFim: '2026-12-07',
+          motivo: 'folga',
+          diaInteiro: true,
+        },
+      ]);
+    });
+
     it('recusa iniciar se faltar coluna obrigatória, dizendo qual', async () => {
       planilha.abas.set('Clientes', [['id', 'nome', 'ativo']]);
       await expect(garantirEstrutura(planilha)).rejects.toThrow(

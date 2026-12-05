@@ -8,9 +8,10 @@ import {
 import { LINHAS_PADRAO_CONFIGURACOES } from './repositorios-sheets';
 
 /**
- * Prepara a planilha ao iniciar o backend: cria abas que faltam e escreve cabeçalhos
- * em abas vazias. Nunca apaga nem reordena o que a costureira já tem. Se uma aba
- * existente não tiver as colunas necessárias, para tudo com uma mensagem clara.
+ * Prepara a planilha ao iniciar o backend: cria abas que faltam, escreve cabeçalhos
+ * em abas vazias e acrescenta no fim as colunas novas marcadas como `acrescentavel`.
+ * Nunca apaga nem reordena o que a costureira já tem. Se uma aba existente não tiver
+ * as demais colunas necessárias, para tudo com uma mensagem clara.
  */
 export async function garantirEstrutura(
   planilha: ClienteSheets,
@@ -19,18 +20,22 @@ export async function garantirEstrutura(
     ...Object.values(ESQUEMAS).map((e) => ({
       aba: e.aba,
       cabecalho: e.colunas.map((c) => c.nome),
+      acrescentaveis: e.colunas
+        .filter((c) => c.acrescentavel)
+        .map((c) => c.nome),
       linhasIniciais: [] as string[][],
     })),
     {
       aba: ABA_CONFIGURACOES,
       cabecalho: CABECALHO_CONFIGURACOES,
+      acrescentaveis: [] as string[],
       linhasIniciais: LINHAS_PADRAO_CONFIGURACOES,
     },
   ];
   const existentes = await planilha.listarAbas();
   const abasCriadas: string[] = [];
 
-  for (const { aba, cabecalho, linhasIniciais } of abas) {
+  for (const { aba, cabecalho, acrescentaveis, linhasIniciais } of abas) {
     if (!existentes.includes(aba)) {
       await planilha.criarAba(aba);
       abasCriadas.push(aba);
@@ -46,6 +51,13 @@ export async function garantirEstrutura(
     const obrigatorias =
       aba === ABA_CONFIGURACOES ? ['chave', 'valor'] : cabecalho;
     const faltando = obrigatorias.filter((n) => !nomes.includes(n));
+    const novas = faltando.filter((n) => acrescentaveis.includes(n));
+    if (novas.length && novas.length === faltando.length) {
+      const atual = [...primeira];
+      while (atual.length && !atual[atual.length - 1].trim()) atual.pop();
+      await planilha.atualizarLinha(aba, 1, [...atual, ...novas]);
+      continue;
+    }
     if (faltando.length) {
       throw new ErroDeArmazenamento(
         `Planilha, aba ${aba}: faltam as colunas ${faltando.join(', ')}.`,

@@ -201,6 +201,60 @@ describe('API REST (e2e)', () => {
     expect(depois.body).toHaveLength(4);
   });
 
+  it('um período fecha todos os dias dele, do primeiro ao último', async () => {
+    const { servicoId } = await prepararAgenda();
+    const periodo = await http
+      .post('/api/agenda/bloqueios')
+      .send({ data: SEGUNDA, dataFim: '2026-12-14', motivo: 'Viagem' })
+      .expect(201);
+    expect(periodo.body).toEqual(
+      expect.objectContaining({
+        data: SEGUNDA,
+        dataFim: '2026-12-14',
+        diaInteiro: true,
+      }),
+    );
+
+    const livres = (data: string) =>
+      http.get('/api/agenda/horarios-livres').query({ data, servicoId });
+    expect((await livres(SEGUNDA)).body).toEqual([]);
+    expect((await livres('2026-12-14')).body).toEqual([]);
+    expect((await livres('2026-12-21')).body).toHaveLength(4);
+
+    const noMeio = await http
+      .get('/api/agenda/bloqueios')
+      .query({ de: '2026-12-10', ate: '2026-12-11' })
+      .expect(200);
+    expect(noMeio.body).toEqual([periodo.body]);
+  });
+
+  it('recusa períodos inválidos com 400 e a mensagem', async () => {
+    const recusa = async (dados: object, mensagem: string) => {
+      const r = await http
+        .post('/api/agenda/bloqueios')
+        .send(dados)
+        .expect(400);
+      expect(r.body).toEqual({ mensagem });
+    };
+    await recusa(
+      { data: '2026-12-22', dataFim: '2026-12-21' },
+      'A data de fim não pode ser antes da data de início.',
+    );
+    await recusa(
+      {
+        data: '2026-12-22',
+        dataFim: '2026-12-23',
+        horaInicio: '08:00',
+        horaFim: '10:00',
+      },
+      'Um período de vários dias é sempre de dia inteiro.',
+    );
+    await recusa(
+      { data: '2027-01-01', dataFim: '2027-04-01' },
+      'Um período pode ter no máximo 90 dias.',
+    );
+  });
+
   it('remarca e muda o status de um agendamento', async () => {
     const { clienteId, servicoId } = await prepararAgenda();
     const a = await http.post('/api/agendamentos').send({

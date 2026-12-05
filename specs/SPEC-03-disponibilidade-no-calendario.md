@@ -279,7 +279,8 @@ Mobile:
 
 ## 9. Pontos para decidir
 
-1.  **Limite do período:** 90 dias está bom?
+1.  **Limite do período:** decidido em 05/12/2026: 90 dias, contando o
+    primeiro e o último dia.
 2.  **Agendamentos afetados:** a proposta é avisar e a Dona Rosa
     resolver um a um. "Cancelar todos" exige avisar as clientes e fica
     para depois.

@@ -30,6 +30,10 @@ export interface ContextoDeAgenda {
 
 type Faixa = [inicio: number, fim: number];
 
+/** Diz se o bloqueio vale para a data: do primeiro ao último dia, inclusive. */
+export const bloqueioCobre = (b: Bloqueio, data: string) =>
+  b.data <= data && data <= (b.dataFim || b.data);
+
 const sobrepoe = (a: Faixa, b: Faixa) => a[0] < b[1] && b[0] < a[1];
 
 /**
@@ -76,7 +80,7 @@ export function motivoIndisponivel(
   }
 
   for (const b of ctx.bloqueios) {
-    if (b.data !== data) continue;
+    if (!bloqueioCobre(b, data)) continue;
     if (b.diaInteiro || !b.horaInicio || !b.horaFim)
       return 'O dia está bloqueado.';
     if (sobrepoe(faixa, [paraMinutos(b.horaInicio), paraMinutos(b.horaFim)])) {

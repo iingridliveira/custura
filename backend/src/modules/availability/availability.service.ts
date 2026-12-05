@@ -1,7 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { DadosInvalidosError, NaoEncontradoError } from '../../common/erros';
-import { dataValida, horaValida, paraMinutos } from '../../common/fuso-horario';
+import {
+  dataValida,
+  horaValida,
+  paraMinutos,
+  somarDias,
+} from '../../common/fuso-horario';
 import { Relogio } from '../../common/relogio';
 import { booleano, textoOpcional } from '../../common/validacao';
 import { AgendamentosRepository } from '../appointments/appointments.repository';
@@ -17,16 +22,28 @@ import {
   Expediente,
   TIPOS_DE_VISITA,
 } from './availability.types';
-import { calcularHorariosLivres, ContextoDeAgenda } from './horarios-livres';
+import {
+  bloqueioCobre,
+  calcularHorariosLivres,
+  ContextoDeAgenda,
+} from './horarios-livres';
 
 export type DadosDeExpediente = Omit<Expediente, 'id' | 'ativo'> & {
   id?: string;
   ativo?: boolean;
 };
-export type NovoBloqueio = Omit<Bloqueio, 'id' | 'motivo' | 'diaInteiro'> & {
+export type NovoBloqueio = Omit<
+  Bloqueio,
+  'id' | 'dataFim' | 'motivo' | 'diaInteiro'
+> & {
+  /** Último dia de um período; ausente, o bloqueio vale só para `data`. */
+  dataFim?: string;
   motivo?: string;
   diaInteiro?: boolean;
 };
+
+/** Maior período que se fecha de uma vez, contando o primeiro e o último dia. */
+export const DIAS_MAXIMOS_DO_PERIODO = 90;
 
 function exigirData(data: unknown): string {
   if (!dataValida(data))
@@ -151,7 +168,7 @@ export class AvailabilityService {
     return todos
       .filter(
         (b) =>
-          (!periodo.de || b.data >= periodo.de) &&
+          (!periodo.de || b.dataFim >= periodo.de) &&
           (!periodo.ate || b.data <= periodo.ate),
       )
       .sort(
@@ -163,13 +180,34 @@ export class AvailabilityService {
 
   async criarBloqueio(dados: NovoBloqueio): Promise<Bloqueio> {
     const data = exigirData(dados.data);
+    const dataFim =
+      dados.dataFim === undefined || dados.dataFim === null
+        ? data
+        : exigirData(dados.dataFim);
+    if (dataFim < data) {
+      throw new DadosInvalidosError(
+        'A data de fim não pode ser antes da data de início.',
+      );
+    }
+    const periodo = dataFim !== data;
+    if (dataFim > somarDias(data, DIAS_MAXIMOS_DO_PERIODO - 1)) {
+      throw new DadosInvalidosError(
+        `Um período pode ter no máximo ${DIAS_MAXIMOS_DO_PERIODO} dias.`,
+      );
+    }
     const diaInteiro =
       dados.diaInteiro === undefined
-        ? false
+        ? periodo
         : booleano(dados.diaInteiro, 'diaInteiro');
+    if (periodo && (!diaInteiro || dados.horaInicio || dados.horaFim)) {
+      throw new DadosInvalidosError(
+        'Um período de vários dias é sempre de dia inteiro.',
+      );
+    }
     const bloqueio: Bloqueio = {
       id: randomUUID(),
       data,
+      dataFim,
       motivo: textoOpcional(dados.motivo, 'motivo'),
       diaInteiro,
     };
@@ -257,7 +295,7 @@ export class AvailabilityService {
       data,
       duracaoMin,
       expedientes,
-      bloqueios: bloqueios.filter((b) => b.data === data),
+      bloqueios: bloqueios.filter((b) => bloqueioCobre(b, data)),
       agendamentos: agendamentos.filter((a) => a.data === data),
       configuracoes,
       agora: this.relogio.agoraEmFortaleza(),

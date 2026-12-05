@@ -172,6 +172,7 @@ describe('conversão entre linha da planilha e registro', () => {
     expect(bloqueio).toEqual({
       id: 'b1',
       data: '2026-12-07',
+      dataFim: '2026-12-07',
       motivo: 'folga',
       diaInteiro: true,
     });

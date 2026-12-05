@@ -18,6 +18,13 @@ export interface Coluna {
   campo: string;
   tipo: TipoColuna;
   padrao?: boolean;
+  /** Célula vazia recebe o valor deste outro campo do registro. */
+  seVaziaCopia?: string;
+  /**
+   * Coluna criada depois que a planilha já estava em uso: se faltar, o backend
+   * acrescenta o cabeçalho no fim da aba ao iniciar, em vez de recusar.
+   */
+  acrescentavel?: boolean;
 }
 
 export interface Esquema {
@@ -88,6 +95,11 @@ export const ESQUEMAS = {
       c('hora_fim', 'horaFim', 'opcional'),
       c('motivo', 'motivo'),
       c('dia_inteiro', 'diaInteiro', 'booleano', false),
+      {
+        ...c('data_fim', 'dataFim', 'opcional'),
+        seVaziaCopia: 'data',
+        acrescentavel: true,
+      },
     ],
   },
   servicos: {

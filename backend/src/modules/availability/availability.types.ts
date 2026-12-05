@@ -14,6 +14,8 @@ export interface Expediente {
 export interface Bloqueio {
   id: string;
   data: string;
+  /** Último dia bloqueado; igual a `data` num bloqueio de um dia. */
+  dataFim: string;
   horaInicio?: string;
   horaFim?: string;
   motivo: string;

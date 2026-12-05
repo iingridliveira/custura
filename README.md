@@ -63,7 +63,7 @@ Todas com prefixo `/api`. Erros voltam como `{ "mensagem": "..." }` com status 4
 | `GET /clientes/:id/agendamentos` | Histórico do cliente |
 | `GET/POST /servicos`, `PATCH /servicos/:id` | Catálogo de serviços |
 | `GET/POST /agenda/expedientes`, `PUT/DELETE /agenda/expedientes/:id` | Dias e horários de atendimento |
-| `GET/POST /agenda/bloqueios`, `DELETE /agenda/bloqueios/:id` | Folgas e bloqueios |
+| `GET/POST /agenda/bloqueios`, `DELETE /agenda/bloqueios/:id` | Folgas e bloqueios; com `dataFim`, fecha vários dias (até 90) |
 | `GET/PATCH /agenda/configuracoes` | Passo da agenda, antecedência, prazo máximo, tipos de visita |
 | `GET /agenda/horarios-livres?data=&servicoId=` | Horários disponíveis |
 | `GET /agendamentos?de=&ate=&status=` | Agenda do período |

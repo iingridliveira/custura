@@ -124,7 +124,7 @@ Content-Type: application/json
   "ativo": true
 }
 
-### Listar bloqueios (de/ate opcionais, AAAA-MM-DD)
+### Listar bloqueios que tocam o intervalo (de/ate opcionais, AAAA-MM-DD)
 GET {{base}}/agenda/bloqueios?de=2026-12-01&ate=2026-12-31
 
 ### Criar bloqueio de parte do dia
@@ -147,6 +147,16 @@ Content-Type: application/json
   "data": "2026-12-25",
   "diaInteiro": true,
   "motivo": "Natal"
+}
+
+### Fechar vários dias (período de até 90 dias, sempre de dia inteiro)
+POST {{base}}/agenda/bloqueios
+Content-Type: application/json
+
+{
+  "data": "2026-12-22",
+  "dataFim": "2027-01-05",
+  "motivo": "Férias"
 }
 
 ### Obter configurações da agenda

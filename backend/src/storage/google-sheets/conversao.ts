@@ -98,6 +98,11 @@ export function linhaParaRegistro<T>(
     );
     if (valor !== undefined) registro[coluna.campo] = valor;
   }
+  for (const coluna of esquema.colunas) {
+    if (coluna.seVaziaCopia && registro[coluna.campo] === undefined) {
+      registro[coluna.campo] = registro[coluna.seVaziaCopia];
+    }
+  }
   return registro as T;
 }
 
