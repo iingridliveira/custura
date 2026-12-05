@@ -116,6 +116,22 @@ export class AvailabilityService {
     if (dados.id && !(await this.expedientes.buscarPorId(dados.id))) {
       throw new NaoEncontradoError('Expediente não encontrado.');
     }
+    if (expediente.ativo) {
+      const outras = await this.expedientes.listar();
+      const sobreposta = outras.find(
+        (e) =>
+          e.id !== expediente.id &&
+          e.ativo &&
+          e.diaSemana === expediente.diaSemana &&
+          paraMinutos(e.horaInicio) < paraMinutos(horaFim) &&
+          paraMinutos(horaInicio) < paraMinutos(e.horaFim),
+      );
+      if (sobreposta) {
+        throw new DadosInvalidosError(
+          `Essa faixa se sobrepõe a outra do mesmo dia (${sobreposta.horaInicio}–${sobreposta.horaFim}).`,
+        );
+      }
+    }
     return this.expedientes.salvar(expediente);
   }
 
