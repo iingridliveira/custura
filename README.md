@@ -10,7 +10,7 @@ Web e um aplicativo. Requisitos completos em
 |---|---|---|
 | API (NestJS) | `backend/` | Clientes, serviços, expediente, bloqueios e agendamentos com testes. |
 | Google Sheets | `backend/src/storage/google-sheets/` | Implementado. Sem configuração, o backend usa memória ([ADR 0001](docs/adr/0001-armazenamento-atras-de-repositorios.md)). |
-| Agente WhatsApp | `backend/src/agent/` | Ainda não implementado. Usará Baileys ([ADR 0002](docs/adr/0002-whatsapp-via-baileys.md)). |
+| Agente WhatsApp | `backend/src/agent/` | Parte 1 da [SPEC-04](specs/SPEC-04-agente-whatsapp.md): roteiro de marcação, testado com um canal falso. Ainda não conecta ao WhatsApp; usará Baileys ([ADR 0002](docs/adr/0002-whatsapp-via-baileys.md)). |
 | Aviso de pedidos (legado) | `mcp/whatsapp/` | Servidor MCP que lê o WhatsApp e avisa sobre pedidos. Continua funcionando. |
 | Painel Web | `frontend/web/` | Ainda não criado. A página estática `index.html` é o protótipo visual. |
 | App Mobile | `frontend/mobile/` | Primeira etapa: Início, Agenda (dia, semana e mês), agendamentos, clientes, serviços, bloqueios (de horas, de um dia ou de vários dias seguidos), semana padrão (horários de atendimento) e horário especial por data, pela Disponibilidade do dia na Agenda. Sem login, pois o backend ainda não tem autenticação. |

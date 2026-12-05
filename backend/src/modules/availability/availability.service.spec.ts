@@ -399,3 +399,59 @@ describe('AvailabilityService — horário especial e situação dos dias', () =
     );
   });
 });
+
+describe('AvailabilityService — dias com horário livre', () => {
+  let agenda: AvailabilityService;
+  let servicoId: string;
+  let expedientes: ExpedientesEmMemoria;
+
+  beforeEach(async () => {
+    const servicos = new ServicesService(new ServicosEmMemoria());
+    expedientes = new ExpedientesEmMemoria();
+    agenda = new AvailabilityService(
+      expedientes,
+      new HorariosEspeciaisEmMemoria(),
+      new BloqueiosEmMemoria(),
+      new ConfiguracoesEmMemoria(),
+      new AgendamentosEmMemoria(),
+      servicos,
+      new RelogioFixo('2026-12-03T13:00:00Z'),
+    );
+    servicoId = (await servicos.criar({ nome: 'Barra', duracaoEstimada: 60 }))
+      .id;
+    await agenda.atualizarConfiguracoes({ passoMin: 60 });
+    await agenda.salvarExpediente({
+      diaSemana: 1,
+      horaInicio: '08:00',
+      horaFim: '10:00',
+    });
+    await agenda.substituirHorariosDoDia('2026-12-12', [
+      { horaInicio: '09:00', horaFim: '10:00' },
+    ]);
+    await agenda.criarBloqueio({ data: '2026-12-14', diaInteiro: true });
+  });
+
+  it('devolve só os dias com algum horário livre, com os horários de cada um', async () => {
+    expect(
+      await agenda.diasComHorarioLivre('2026-12-03', '2026-12-21', servicoId),
+    ).toEqual([
+      { data: '2026-12-07', horarios: ['08:00', '09:00'] },
+      { data: '2026-12-12', horarios: ['09:00'] },
+      { data: '2026-12-21', horarios: ['08:00', '09:00'] },
+    ]);
+  });
+
+  it('lê os repositórios uma vez só, não uma vez por dia', async () => {
+    const listar = jest.spyOn(expedientes, 'listar');
+    await agenda.diasComHorarioLivre('2026-12-03', '2026-12-31', servicoId);
+    expect(listar).toHaveBeenCalledTimes(1);
+  });
+
+  it('recusa intervalo invertido', async () => {
+    await expect(
+      agenda.diasComHorarioLivre('2026-12-10', '2026-12-09', servicoId),
+    ).rejects.toThrow(
+      new DadosInvalidosError('A data final não pode ser antes da inicial.'),
+    );
+  });
+});

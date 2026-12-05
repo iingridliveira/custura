@@ -379,12 +379,8 @@ export class AvailabilityService {
 
   // ---- Consulta de horários ----
 
-  /** Junta tudo o que as regras de agenda precisam saber sobre uma data. */
-  async contexto(
-    data: string,
-    duracaoMin: number,
-    ignorarAgendamentoId?: string,
-  ): Promise<ContextoDeAgenda> {
+  /** Lê de uma vez tudo o que as regras de agenda usam. */
+  private async carregarAgenda() {
     const [expedientes, especiais, bloqueios, agendamentos, configuracoes] =
       await Promise.all([
         this.expedientes.listar(),
@@ -393,17 +389,70 @@ export class AvailabilityService {
         this.agendamentos.listar(),
         this.configuracoes.obter(),
       ]);
+    return { expedientes, especiais, bloqueios, agendamentos, configuracoes };
+  }
+
+  private contextoDaData(
+    agenda: Awaited<ReturnType<AvailabilityService['carregarAgenda']>>,
+    data: string,
+    duracaoMin: number,
+    ignorarAgendamentoId?: string,
+  ): ContextoDeAgenda {
     return {
       data,
       duracaoMin,
-      expedientes,
-      especiais: especiais.filter((h) => h.data === data),
-      bloqueios: bloqueios.filter((b) => bloqueioCobre(b, data)),
-      agendamentos: agendamentos.filter((a) => a.data === data),
-      configuracoes,
+      expedientes: agenda.expedientes,
+      especiais: agenda.especiais.filter((h) => h.data === data),
+      bloqueios: agenda.bloqueios.filter((b) => bloqueioCobre(b, data)),
+      agendamentos: agenda.agendamentos.filter((a) => a.data === data),
+      configuracoes: agenda.configuracoes,
       agora: this.relogio.agoraEmFortaleza(),
       ignorarAgendamentoId,
     };
+  }
+
+  /** Junta tudo o que as regras de agenda precisam saber sobre uma data. */
+  async contexto(
+    data: string,
+    duracaoMin: number,
+    ignorarAgendamentoId?: string,
+  ): Promise<ContextoDeAgenda> {
+    return this.contextoDaData(
+      await this.carregarAgenda(),
+      data,
+      duracaoMin,
+      ignorarAgendamentoId,
+    );
+  }
+
+  /**
+   * Dias do intervalo que têm algum horário livre para o serviço, com os horários.
+   * Lê a planilha uma vez só, para não estourar a cota do Google ao procurar dias.
+   */
+  async diasComHorarioLivre(
+    de: string,
+    ate: string,
+    servicoId: string,
+  ): Promise<{ data: string; horarios: string[] }[]> {
+    exigirData(de);
+    exigirData(ate);
+    if (ate < de) {
+      throw new DadosInvalidosError(
+        'A data final não pode ser antes da inicial.',
+      );
+    }
+    const servico = await this.servicos.obter(servicoId);
+    if (!servico.ativo)
+      throw new DadosInvalidosError('Esse serviço não está disponível.');
+    const agenda = await this.carregarAgenda();
+    const dias: { data: string; horarios: string[] }[] = [];
+    for (let data = de; data <= ate; data = somarDias(data, 1)) {
+      const horarios = calcularHorariosLivres(
+        this.contextoDaData(agenda, data, servico.duracaoEstimada),
+      );
+      if (horarios.length) dias.push({ data, horarios });
+    }
+    return dias;
   }
 
   async horariosLivres(data: string, servicoId: string): Promise<string[]> {
