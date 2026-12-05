@@ -12,6 +12,7 @@ import { MarcaAtelie } from '@/components/MarcaAtelie';
 import { Secao } from '@/components/Secao';
 import { Tela } from '@/components/Tela';
 import { Texto } from '@/components/Texto';
+import { detalheDoBloqueio, ehPeriodo, tituloDoBloqueio } from '@/features/bloqueios/bloqueios';
 import { ListaDaSemana } from '@/features/semana/ListaDaSemana';
 import { montarSemana } from '@/features/semana/semana-padrao';
 import { useCarregar } from '@/hooks/useCarregar';
@@ -77,19 +78,22 @@ export default function Ajustes() {
                   .sort((a, b) => (a.data + (a.horaInicio ?? '')).localeCompare(b.data + (b.horaInicio ?? '')))
                   .map((b, i, lista) => (
                     <View key={b.id} style={[estilos.linha, i < lista.length - 1 && estilos.comBorda]}>
-                      <Feather name="lock" size={18} color={cores.vinho} />
+                      <Feather name={ehPeriodo(b) ? 'calendar' : 'lock'} size={18} color={cores.vinho} />
                       <View style={estilos.flex}>
-                        <Texto variante="forte">{dataPorExtenso(b.data)}</Texto>
-                        <Texto variante="auxiliar">
-                          {b.diaInteiro ? 'Dia inteiro' : `Das ${b.horaInicio} às ${b.horaFim}`}
-                          {b.motivo ? `: ${b.motivo}` : ''}
-                        </Texto>
+                        <Texto variante="forte">{tituloDoBloqueio(b)}</Texto>
+                        <Texto variante="auxiliar">{detalheDoBloqueio(b)}</Texto>
                       </View>
                       <Botao titulo="Remover" variante="textoPerigo" onPress={() => setRemovendo(b)} />
                     </View>
                   ))}
               </View>
             )}
+            <Botao
+              titulo="Fechar vários dias"
+              icone="calendar"
+              variante="secundario"
+              onPress={() => router.push({ pathname: '/bloqueio/novo', params: { tipo: 'periodo' } })}
+            />
           </Secao>
 
           <Secao titulo="Semana padrão">
@@ -136,10 +140,12 @@ export default function Ajustes() {
 
       <DialogoDeConfirmacao
         visivel={!!removendo}
-        titulo="Remover este bloqueio?"
+        titulo={removendo && ehPeriodo(removendo) ? 'Remover este período?' : 'Remover este bloqueio?'}
         texto={
           removendo
-            ? `${dataPorExtenso(removendo.data)} volta a ficar disponível para agendamentos.`
+            ? ehPeriodo(removendo)
+              ? `Todos os dias de ${tituloDoBloqueio(removendo)} voltam a seguir a semana padrão.`
+              : `${dataPorExtenso(removendo.data)} volta a ficar disponível para agendamentos.`
             : ''
         }
         confirmar="Remover bloqueio"

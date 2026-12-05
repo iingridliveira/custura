@@ -14,6 +14,7 @@ import { LinhaDoDia } from '@/features/agenda/LinhaDoDia';
 import { montarLinhaDoDia } from '@/features/agenda/linha-do-dia';
 import { useDadosDaAgenda, type DadosDaAgenda } from '@/features/agenda/useDadosDaAgenda';
 import { ItemDeAgendamento } from '@/features/agendamentos/ItemDeAgendamento';
+import { bloqueioCobre } from '@/features/bloqueios/bloqueios';
 import {
   DIAS_CURTOS,
   dataPorExtenso,
@@ -126,6 +127,14 @@ export default function Agenda() {
             setData(d);
             setModo('dia');
           }}
+        />
+      )}
+      {dados.dados && (
+        <Botao
+          titulo="Fechar vários dias"
+          icone="calendar"
+          variante="texto"
+          onPress={() => router.push({ pathname: '/bloqueio/novo', params: { tipo: 'periodo', data } })}
         />
       )}
     </Tela>
@@ -267,7 +276,7 @@ function VisaoSemana({
         const doDia = dados.agendamentos
           .filter((a) => a.data === d && valendo(a))
           .sort((x, y) => x.horaInicio.localeCompare(y.horaInicio));
-        const folga = dados.bloqueios.find((b) => b.data === d && b.diaInteiro);
+        const folga = dados.bloqueios.find((b) => bloqueioCobre(b, d) && b.diaInteiro);
         const temExpediente = dados.expedientes.some(
           (e) => e.ativo && e.diaSemana === diaDaSemana(d),
         );
@@ -347,7 +356,7 @@ function VisaoMes({
         <View key={s[0]} style={estilos.linhaMes}>
           {s.map((d) => {
             const qtd = dados.agendamentos.filter((a) => a.data === d && valendo(a)).length;
-            const folga = dados.bloqueios.some((b) => b.data === d && b.diaInteiro);
+            const folga = dados.bloqueios.some((b) => bloqueioCobre(b, d) && b.diaInteiro);
             const deFora = d.slice(0, 7) !== mes;
             return (
               <Pressable

@@ -67,11 +67,16 @@ export type DadosDeFaixa = Pick<
 export interface Bloqueio {
   id: string;
   data: string;
+  /** Último dia bloqueado; igual a `data` num bloqueio de um dia. */
+  dataFim: string;
   horaInicio?: string;
   horaFim?: string;
   motivo: string;
   diaInteiro: boolean;
 }
+
+/** Como o app pede um bloqueio. Com `dataFim` diferente de `data`, é um período de dia inteiro. */
+export type NovoBloqueio = Omit<Bloqueio, 'id' | 'dataFim'> & { dataFim?: string };
 
 export interface Configuracoes {
   tiposVisitaDisponiveis: TipoVisita[];

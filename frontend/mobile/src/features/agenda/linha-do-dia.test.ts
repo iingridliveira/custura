@@ -39,6 +39,7 @@ describe('montarLinhaDoDia', () => {
     const bloqueio: Bloqueio = {
       id: 'b1',
       data: '2026-12-10',
+      dataFim: '2026-12-10',
       horaInicio: '14:00',
       horaFim: '15:00',
       motivo: 'Dentista',
@@ -76,7 +77,7 @@ describe('montarLinhaDoDia', () => {
       data: '2026-12-10',
       expedientes: [quinta],
       bloqueios: [
-        { id: 'b1', data: '2026-12-10', motivo: 'Folga', diaInteiro: true },
+        { id: 'b1', data: '2026-12-10', dataFim: '2026-12-10', motivo: 'Folga', diaInteiro: true },
       ],
       agendamentos: [],
     });
@@ -87,6 +88,20 @@ describe('montarLinhaDoDia', () => {
         fim: '17:00',
         motivo: 'Folga',
       }),
+    ]);
+  });
+
+  it('mostra o dia bloqueado quando ele está no meio de um período', () => {
+    const linha = montarLinhaDoDia({
+      data: '2026-12-10',
+      expedientes: [quinta],
+      bloqueios: [
+        { id: 'b1', data: '2026-12-08', dataFim: '2026-12-12', motivo: 'Viagem', diaInteiro: true },
+      ],
+      agendamentos: [],
+    });
+    expect(linha).toEqual([
+      expect.objectContaining({ tipo: 'bloqueio', inicio: '08:00', fim: '17:00', motivo: 'Viagem' }),
     ]);
   });
 

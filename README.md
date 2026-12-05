@@ -13,7 +13,7 @@ Web e um aplicativo. Requisitos completos em
 | Agente WhatsApp | `backend/src/agent/` | Ainda não implementado. Usará Baileys ([ADR 0002](docs/adr/0002-whatsapp-via-baileys.md)). |
 | Aviso de pedidos (legado) | `mcp/whatsapp/` | Servidor MCP que lê o WhatsApp e avisa sobre pedidos. Continua funcionando. |
 | Painel Web | `frontend/web/` | Ainda não criado. A página estática `index.html` é o protótipo visual. |
-| App Mobile | `frontend/mobile/` | Primeira etapa: Início, Agenda (dia, semana e mês), agendamentos, clientes, serviços, bloqueios e semana padrão (horários de atendimento). Sem login, pois o backend ainda não tem autenticação. |
+| App Mobile | `frontend/mobile/` | Primeira etapa: Início, Agenda (dia, semana e mês), agendamentos, clientes, serviços, bloqueios (de horas, de um dia ou de vários dias seguidos) e semana padrão (horários de atendimento). Sem login, pois o backend ainda não tem autenticação. |
 | Autenticação | — | Ainda não implementada: **não exponha a API fora da sua máquina**. |
 
 ## Pré-requisitos

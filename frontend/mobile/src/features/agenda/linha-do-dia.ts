@@ -1,4 +1,5 @@
 import type { Agendamento, Bloqueio, Expediente } from '@/api/tipos';
+import { bloqueioCobre } from '@/features/bloqueios/bloqueios';
 import { diaDaSemana } from '@/lib/datas';
 
 /**
@@ -40,7 +41,7 @@ export function montarLinhaDoDia({
       agendamento: a,
     }));
 
-  for (const b of bloqueios.filter((b) => b.data === data)) {
+  for (const b of bloqueios.filter((b) => bloqueioCobre(b, data))) {
     const inicio = b.diaInteiro ? expediente?.horaInicio : b.horaInicio;
     const fim = b.diaInteiro ? expediente?.horaFim : b.horaFim;
     if (inicio && fim)

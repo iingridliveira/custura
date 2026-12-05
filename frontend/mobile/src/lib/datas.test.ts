@@ -2,8 +2,10 @@ import {
   dataPorExtenso,
   diaDaSemana,
   diasDaSemanaDe,
+  dataCurta,
   hojeEmFortaleza,
   horaEmFortaleza,
+  lerData,
   saudacao,
   somarDias,
   diasDoMes,
@@ -52,6 +54,17 @@ describe('datas', () => {
     expect(semanas[0][2]).toBe('2026-12-01');
     expect(semanas.at(-1)?.at(-1)).toBe('2027-01-02');
     expect(semanas.every((s) => s.length === 7)).toBe(true);
+  });
+
+  it('lê datas digitadas como dia/mês/ano ou AAAA-MM-DD', () => {
+    expect(lerData('5/1/2027')).toBe('2027-01-05');
+    expect(lerData(' 22/12/2026 ')).toBe('2026-12-22');
+    expect(lerData('2026-12-22')).toBe('2026-12-22');
+    expect(lerData('22/12')).toBeNull();
+  });
+
+  it('escreve a data curta como dia/mês', () => {
+    expect(dataCurta('2027-01-05')).toBe('05/01');
   });
 
   it('cumprimenta conforme a hora do dia', () => {

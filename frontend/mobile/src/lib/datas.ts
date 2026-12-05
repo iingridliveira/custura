@@ -113,3 +113,16 @@ export function duracaoPorExtenso(minutos: number): string {
   if (!h) return `${m} min`;
   return m ? `${h} h ${m} min` : `${h} h`;
 }
+
+/** Converte "10/12/2026" ou "2026-12-10", como a Dona Rosa digita, para AAAA-MM-DD. */
+export function lerData(texto: string): string | null {
+  const t = texto.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t);
+  return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null;
+}
+
+/** "05/01", para listas onde o ano é evidente. */
+export function dataCurta(data: string): string {
+  return `${data.slice(8, 10)}/${data.slice(5, 7)}`;
+}

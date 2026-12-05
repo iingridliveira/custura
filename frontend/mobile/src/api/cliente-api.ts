@@ -6,6 +6,7 @@ import type {
   DadosDeFaixa,
   Expediente,
   NovoAgendamento,
+  NovoBloqueio,
   Servico,
   StatusAgendamento,
   TipoVisita,
@@ -100,7 +101,7 @@ export function criarApi(base: string, fetchFn: Fetch = fetch) {
       removerExpediente: (id: string) => pedir<void>('DELETE', `/agenda/expedientes/${id}`),
       bloqueios: (de?: string, ate?: string) =>
         pedir<Bloqueio[]>('GET', `/agenda/bloqueios${consulta({ de, ate })}`),
-      criarBloqueio: (dados: Omit<Bloqueio, 'id'>) =>
+      criarBloqueio: (dados: NovoBloqueio) =>
         pedir<Bloqueio>('POST', '/agenda/bloqueios', dados),
       removerBloqueio: (id: string) => pedir<void>('DELETE', `/agenda/bloqueios/${id}`),
       configuracoes: () => pedir<Configuracoes>('GET', '/agenda/configuracoes'),
