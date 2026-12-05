@@ -5,6 +5,7 @@ import {
   BloqueiosEmMemoria,
   ConfiguracoesEmMemoria,
   ExpedientesEmMemoria,
+  HorariosEspeciaisEmMemoria,
   ServicosEmMemoria,
 } from '../../storage/memoria/repositorios-em-memoria';
 import { ServicesService } from '../services/services.service';
@@ -16,6 +17,7 @@ describe('AvailabilityService — semana padrão', () => {
   beforeEach(() => {
     agenda = new AvailabilityService(
       new ExpedientesEmMemoria(),
+      new HorariosEspeciaisEmMemoria(),
       new BloqueiosEmMemoria(),
       new ConfiguracoesEmMemoria(),
       new AgendamentosEmMemoria(),
@@ -89,6 +91,7 @@ describe('AvailabilityService — bloqueios e períodos', () => {
     agendamentos = new AgendamentosEmMemoria();
     agenda = new AvailabilityService(
       new ExpedientesEmMemoria(),
+      new HorariosEspeciaisEmMemoria(),
       new BloqueiosEmMemoria(),
       new ConfiguracoesEmMemoria(),
       agendamentos,
@@ -204,6 +207,195 @@ describe('AvailabilityService — bloqueios e períodos', () => {
     await agenda.removerBloqueio(periodo.id);
     expect(await agendamentos.buscarPorId('a1')).toEqual(
       expect.objectContaining({ status: 'confirmado' }),
+    );
+  });
+});
+
+describe('AvailabilityService — horário especial e situação dos dias', () => {
+  let agenda: AvailabilityService;
+
+  beforeEach(async () => {
+    // Agora: quinta 03/12/2026, 10:00 em Fortaleza.
+    agenda = new AvailabilityService(
+      new ExpedientesEmMemoria(),
+      new HorariosEspeciaisEmMemoria(),
+      new BloqueiosEmMemoria(),
+      new ConfiguracoesEmMemoria(),
+      new AgendamentosEmMemoria(),
+      new ServicesService(new ServicosEmMemoria()),
+      new RelogioFixo('2026-12-03T13:00:00Z'),
+    );
+    for (const diaSemana of [1, 2]) {
+      await agenda.salvarExpediente({
+        diaSemana,
+        horaInicio: '08:00',
+        horaFim: '12:00',
+      });
+    }
+  });
+
+  it('PUT substitui as faixas especiais anteriores da data', async () => {
+    await agenda.substituirHorariosDoDia('2026-12-12', [
+      { horaInicio: '09:00', horaFim: '13:00' },
+    ]);
+    await agenda.substituirHorariosDoDia('2026-12-12', [
+      { horaInicio: '14:00', horaFim: '16:00' },
+      { horaInicio: '08:00', horaFim: '10:00' },
+    ]);
+    const [dia] = await agenda.dias('2026-12-12', '2026-12-12');
+    expect(dia).toEqual({
+      data: '2026-12-12',
+      situacao: 'especial',
+      faixas: [
+        { horaInicio: '08:00', horaFim: '10:00' },
+        { horaInicio: '14:00', horaFim: '16:00' },
+      ],
+      bloqueios: [],
+    });
+  });
+
+  it('não mexe nas faixas especiais de outras datas', async () => {
+    await agenda.substituirHorariosDoDia('2026-12-12', [
+      { horaInicio: '09:00', horaFim: '13:00' },
+    ]);
+    await agenda.substituirHorariosDoDia('2026-12-13', [
+      { horaInicio: '09:00', horaFim: '11:00' },
+    ]);
+    await agenda.removerHorariosDoDia('2026-12-13');
+    const dias = await agenda.dias('2026-12-12', '2026-12-13');
+    expect(dias.map((d) => d.situacao)).toEqual(['especial', 'fechado']);
+  });
+
+  it('DELETE volta a data ao padrão', async () => {
+    await agenda.substituirHorariosDoDia('2026-12-07', [
+      { horaInicio: '14:00', horaFim: '16:00' },
+    ]);
+    await agenda.removerHorariosDoDia('2026-12-07');
+    const [dia] = await agenda.dias('2026-12-07', '2026-12-07');
+    expect(dia).toEqual(
+      expect.objectContaining({
+        situacao: 'padrao',
+        faixas: [{ horaInicio: '08:00', horaFim: '12:00' }],
+      }),
+    );
+  });
+
+  it('recusa lista vazia, faixa invertida, faixas sobrepostas e data passada', async () => {
+    await expect(
+      agenda.substituirHorariosDoDia('2026-12-12', []),
+    ).rejects.toThrow(
+      new DadosInvalidosError(
+        'Informe ao menos uma faixa. Para fechar o dia, use um bloqueio.',
+      ),
+    );
+    await expect(
+      agenda.substituirHorariosDoDia('2026-12-12', [
+        { horaInicio: '13:00', horaFim: '09:00' },
+      ]),
+    ).rejects.toThrow(
+      new DadosInvalidosError('O início da faixa precisa ser antes do fim.'),
+    );
+    await expect(
+      agenda.substituirHorariosDoDia('2026-12-12', [
+        { horaInicio: '08:00', horaFim: '12:00' },
+        { horaInicio: '11:00', horaFim: '13:00' },
+      ]),
+    ).rejects.toThrow(
+      new DadosInvalidosError(
+        'Essa faixa se sobrepõe a outra do mesmo dia (08:00–12:00).',
+      ),
+    );
+    await expect(
+      agenda.substituirHorariosDoDia('2026-12-02', [
+        { horaInicio: '09:00', horaFim: '13:00' },
+      ]),
+    ).rejects.toThrow(
+      new DadosInvalidosError(
+        'Não dá para mudar o horário de uma data que já passou.',
+      ),
+    );
+    expect((await agenda.dias('2026-12-12', '2026-12-12'))[0].situacao).toBe(
+      'fechado',
+    );
+  });
+
+  it('aceita mudar o horário de hoje', async () => {
+    await expect(
+      agenda.substituirHorariosDoDia('2026-12-03', [
+        { horaInicio: '14:00', horaFim: '16:00' },
+      ]),
+    ).resolves.toHaveLength(1);
+  });
+
+  it('dá a situação de cada dia: padrão, especial e fechado', async () => {
+    const folga = await agenda.criarBloqueio({
+      data: '2026-12-08',
+      diaInteiro: true,
+      motivo: 'Folga',
+    });
+    const medico = await agenda.criarBloqueio({
+      data: '2026-12-07',
+      horaInicio: '09:00',
+      horaFim: '10:00',
+    });
+    await agenda.substituirHorariosDoDia('2026-12-12', [
+      { horaInicio: '09:00', horaFim: '13:00' },
+    ]);
+    const dias = await agenda.dias('2026-12-07', '2026-12-13');
+    expect(dias.map((d) => [d.data, d.situacao])).toEqual([
+      ['2026-12-07', 'padrao'],
+      ['2026-12-08', 'fechado'],
+      ['2026-12-09', 'fechado'],
+      ['2026-12-10', 'fechado'],
+      ['2026-12-11', 'fechado'],
+      ['2026-12-12', 'especial'],
+      ['2026-12-13', 'fechado'],
+    ]);
+    expect(dias[0]).toEqual({
+      data: '2026-12-07',
+      situacao: 'padrao',
+      faixas: [{ horaInicio: '08:00', horaFim: '12:00' }],
+      bloqueios: [medico],
+    });
+    expect(dias[1]).toEqual({
+      data: '2026-12-08',
+      situacao: 'fechado',
+      faixas: [],
+      bloqueios: [folga],
+    });
+  });
+
+  it('um período deixa todos os seus dias fechados', async () => {
+    const ferias = await agenda.criarBloqueio({
+      data: '2026-12-14',
+      dataFim: '2026-12-15',
+    });
+    const dias = await agenda.dias('2026-12-14', '2026-12-15');
+    expect(dias).toEqual([
+      {
+        data: '2026-12-14',
+        situacao: 'fechado',
+        faixas: [],
+        bloqueios: [ferias],
+      },
+      {
+        data: '2026-12-15',
+        situacao: 'fechado',
+        faixas: [],
+        bloqueios: [ferias],
+      },
+    ]);
+  });
+
+  it('recusa consulta de mais de 62 dias ou invertida', async () => {
+    await expect(agenda.dias('2026-12-01', '2027-01-31')).resolves.toHaveLength(
+      62,
+    );
+    await expect(agenda.dias('2026-12-01', '2027-02-01')).rejects.toThrow(
+      new DadosInvalidosError('Consulte no máximo 62 dias de cada vez.'),
+    );
+    await expect(agenda.dias('2026-12-10', '2026-12-09')).rejects.toThrow(
+      new DadosInvalidosError('A data final não pode ser antes da inicial.'),
     );
   });
 });

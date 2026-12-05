@@ -10,6 +10,7 @@ import {
   ClientesEmMemoria,
   ConfiguracoesEmMemoria,
   ExpedientesEmMemoria,
+  HorariosEspeciaisEmMemoria,
   ServicosEmMemoria,
 } from '../../storage/memoria/repositorios-em-memoria';
 import { AvailabilityService } from '../availability/availability.service';
@@ -34,6 +35,7 @@ describe('AppointmentsService', () => {
     repo = new AgendamentosEmMemoria();
     disponibilidade = new AvailabilityService(
       new ExpedientesEmMemoria(),
+      new HorariosEspeciaisEmMemoria(),
       new BloqueiosEmMemoria(),
       new ConfiguracoesEmMemoria(),
       repo,

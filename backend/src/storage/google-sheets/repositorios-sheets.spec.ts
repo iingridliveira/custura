@@ -27,14 +27,25 @@ describe('repositórios no Google Sheets', () => {
   });
 
   describe('garantirEstrutura', () => {
-    it('cria as seis abas com cabeçalho e as configurações padrão', () => {
+    it('cria as sete abas com cabeçalho e as configurações padrão', () => {
       expect([...planilha.abas.keys()].sort()).toEqual([
         'Agendamentos',
         'Bloqueios',
         'Clientes',
         'Configuracoes',
         'Disponibilidade',
+        'HorariosEspeciais',
         'Servicos',
+      ]);
+      expect(planilha.abas.get('HorariosEspeciais')).toEqual([
+        [
+          'id',
+          'data',
+          'hora_inicio',
+          'hora_fim',
+          'intervalo_inicio',
+          'intervalo_fim',
+        ],
       ]);
       expect(planilha.abas.get('Clientes')).toEqual([
         ['id', 'nome', 'telefone', 'data_cadastro', 'observacoes', 'ativo'],

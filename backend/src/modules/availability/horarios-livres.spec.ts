@@ -20,6 +20,7 @@ function contexto(extra: Partial<ContextoDeAgenda> = {}): ContextoDeAgenda {
         ativo: true,
       },
     ],
+    especiais: [],
     bloqueios: [],
     agendamentos: [],
     configuracoes: {
@@ -144,6 +145,68 @@ describe('calcularHorariosLivres', () => {
     expect(livres('2027-01-05')).toEqual([]);
     expect(livres('2026-12-21')).toHaveLength(4);
     expect(livres('2027-01-06')).toHaveLength(4);
+  });
+
+  it('em data com horário especial, usa só as faixas especiais', () => {
+    const ctx = contexto({
+      especiais: [
+        { id: 'h1', data: SEGUNDA, horaInicio: '14:00', horaFim: '16:00' },
+        { id: 'h2', data: '2026-12-14', horaInicio: '08:00', horaFim: '09:00' },
+      ],
+    });
+    expect(calcularHorariosLivres(ctx)).toEqual(['14:00', '15:00']);
+    expect(motivoIndisponivel(ctx, '08:00')).toBe(
+      'O horário está fora do expediente.',
+    );
+  });
+
+  it('abre um sábado sem semana padrão com horário especial', () => {
+    const ctx = contexto({
+      data: '2026-12-12',
+      especiais: [
+        { id: 'h1', data: '2026-12-12', horaInicio: '09:00', horaFim: '13:00' },
+      ],
+    });
+    expect(calcularHorariosLivres(ctx)).toEqual([
+      '09:00',
+      '10:00',
+      '11:00',
+      '12:00',
+    ]);
+  });
+
+  it('respeita o intervalo de uma faixa especial', () => {
+    const ctx = contexto({
+      especiais: [
+        {
+          id: 'h1',
+          data: SEGUNDA,
+          horaInicio: '08:00',
+          horaFim: '12:00',
+          intervaloInicio: '09:00',
+          intervaloFim: '10:00',
+        },
+      ],
+    });
+    expect(calcularHorariosLivres(ctx)).toEqual(['08:00', '10:00', '11:00']);
+  });
+
+  it('bloqueio de dia inteiro fecha também uma data com horário especial', () => {
+    const ctx = contexto({
+      especiais: [
+        { id: 'h1', data: SEGUNDA, horaInicio: '14:00', horaFim: '16:00' },
+      ],
+      bloqueios: [
+        {
+          id: 'b1',
+          data: SEGUNDA,
+          dataFim: SEGUNDA,
+          motivo: 'folga',
+          diaInteiro: true,
+        },
+      ],
+    });
+    expect(calcularHorariosLivres(ctx)).toEqual([]);
   });
 
   it('ignora bloqueio de outra data', () => {

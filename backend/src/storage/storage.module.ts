@@ -12,6 +12,7 @@ import {
   BloqueiosRepository,
   ConfiguracoesRepository,
   ExpedientesRepository,
+  HorariosEspeciaisRepository,
 } from '../modules/availability/availability.repository';
 import { ClientesRepository } from '../modules/customers/customers.repository';
 import { ServicosRepository } from '../modules/services/services.repository';
@@ -28,6 +29,7 @@ import {
   ClientesSheets,
   ConfiguracoesSheets,
   ExpedientesSheets,
+  HorariosEspeciaisSheets,
   ServicosSheets,
 } from './google-sheets/repositorios-sheets';
 import {
@@ -36,6 +38,7 @@ import {
   ClientesEmMemoria,
   ConfiguracoesEmMemoria,
   ExpedientesEmMemoria,
+  HorariosEspeciaisEmMemoria,
   ServicosEmMemoria,
 } from './memoria/repositorios-em-memoria';
 
@@ -47,6 +50,11 @@ const repositorios = [
   [ClientesRepository, ClientesSheets, ClientesEmMemoria],
   [ServicosRepository, ServicosSheets, ServicosEmMemoria],
   [ExpedientesRepository, ExpedientesSheets, ExpedientesEmMemoria],
+  [
+    HorariosEspeciaisRepository,
+    HorariosEspeciaisSheets,
+    HorariosEspeciaisEmMemoria,
+  ],
   [BloqueiosRepository, BloqueiosSheets, BloqueiosEmMemoria],
   [ConfiguracoesRepository, ConfiguracoesSheets, ConfiguracoesEmMemoria],
   [AgendamentosRepository, AgendamentosSheets, AgendamentosEmMemoria],

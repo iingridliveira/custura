@@ -86,6 +86,17 @@ export const ESQUEMAS = {
       c('ativo', 'ativo', 'booleano'),
     ],
   },
+  horariosEspeciais: {
+    aba: 'HorariosEspeciais',
+    colunas: [
+      c('id', 'id'),
+      c('data', 'data'),
+      c('hora_inicio', 'horaInicio'),
+      c('hora_fim', 'horaFim'),
+      c('intervalo_inicio', 'intervaloInicio', 'opcional'),
+      c('intervalo_fim', 'intervaloFim', 'opcional'),
+    ],
+  },
   bloqueios: {
     aba: 'Bloqueios',
     colunas: [

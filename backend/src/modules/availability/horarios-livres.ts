@@ -4,7 +4,13 @@ import {
   paraMinutos,
   somarDias,
 } from '../../common/fuso-horario';
-import { Bloqueio, Configuracoes, Expediente } from './availability.types';
+import {
+  Bloqueio,
+  Configuracoes,
+  Expediente,
+  FaixaDeHorario,
+  HorarioEspecial,
+} from './availability.types';
 
 /** O mínimo de um agendamento que a agenda precisa saber para achar conflitos. */
 export interface Ocupacao {
@@ -19,6 +25,8 @@ export interface ContextoDeAgenda {
   data: string;
   duracaoMin: number;
   expedientes: Expediente[];
+  /** Horários especiais; os da data, se houver, substituem a semana padrão. */
+  especiais: HorarioEspecial[];
   bloqueios: Bloqueio[];
   agendamentos: Ocupacao[];
   configuracoes: Configuracoes;
@@ -35,6 +43,30 @@ export const bloqueioCobre = (b: Bloqueio, data: string) =>
   b.data <= data && data <= (b.dataFim || b.data);
 
 const sobrepoe = (a: Faixa, b: Faixa) => a[0] < b[1] && b[0] < a[1];
+
+/**
+ * Faixas de atendimento da data, antes dos bloqueios: as do horário especial, se a data
+ * tiver, senão as ativas da semana padrão para aquele dia da semana.
+ */
+export function faixasDaData(
+  data: string,
+  expedientes: Expediente[],
+  especiais: HorarioEspecial[],
+): FaixaDeHorario[] {
+  const doDia = especiais.filter((h) => h.data === data);
+  const faixas: FaixaDeHorario[] = doDia.length
+    ? doDia
+    : expedientes.filter((e) => e.ativo && e.diaSemana === diaDaSemana(data));
+  return faixas
+    .map(({ horaInicio, horaFim, intervaloInicio, intervaloFim }) => ({
+      horaInicio,
+      horaFim,
+      ...(intervaloInicio && intervaloFim
+        ? { intervaloInicio, intervaloFim }
+        : {}),
+    }))
+    .sort((a, b) => a.horaInicio.localeCompare(b.horaInicio));
+}
 
 /**
  * Diz por que um horário não pode ser marcado, ou `null` se ele estiver livre.
@@ -59,11 +91,8 @@ export function motivoIndisponivel(
     return 'O horário não respeita a antecedência mínima.';
   }
 
-  const dia = diaDaSemana(data);
-  const expediente = ctx.expedientes.find(
+  const expediente = faixasDaData(data, ctx.expedientes, ctx.especiais).find(
     (e) =>
-      e.ativo &&
-      e.diaSemana === dia &&
       paraMinutos(e.horaInicio) <= faixa[0] &&
       faixa[1] <= paraMinutos(e.horaFim),
   );
@@ -107,10 +136,8 @@ export function motivoIndisponivel(
 
 /** Lista os horários livres da data, de `passoMin` em `passoMin` minutos dentro do expediente. */
 export function calcularHorariosLivres(ctx: ContextoDeAgenda): string[] {
-  const dia = diaDaSemana(ctx.data);
   const candidatos = new Set<number>();
-  for (const e of ctx.expedientes) {
-    if (!e.ativo || e.diaSemana !== dia) continue;
+  for (const e of faixasDaData(ctx.data, ctx.expedientes, ctx.especiais)) {
     const fim = paraMinutos(e.horaFim);
     for (
       let t = paraMinutos(e.horaInicio);

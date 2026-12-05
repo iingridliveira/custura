@@ -10,12 +10,14 @@ import type {
   BloqueiosRepository,
   ConfiguracoesRepository,
   ExpedientesRepository,
+  HorariosEspeciaisRepository,
 } from '../../modules/availability/availability.repository';
 import {
   Bloqueio,
   CONFIGURACOES_PADRAO,
   Configuracoes,
   Expediente,
+  HorarioEspecial,
   TIPOS_DE_VISITA,
   TipoVisita,
 } from '../../modules/availability/availability.types';
@@ -171,6 +173,15 @@ export class ExpedientesSheets
 {
   constructor(planilha: ClienteSheets) {
     super(planilha, ESQUEMAS.expedientes);
+  }
+}
+
+export class HorariosEspeciaisSheets
+  extends RepositorioSheets<HorarioEspecial>
+  implements HorariosEspeciaisRepository
+{
+  constructor(planilha: ClienteSheets) {
+    super(planilha, ESQUEMAS.horariosEspeciais);
   }
 }
 

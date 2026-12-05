@@ -7,12 +7,14 @@ import {
   BloqueiosRepository,
   ConfiguracoesRepository,
   ExpedientesRepository,
+  HorariosEspeciaisRepository,
 } from '../../modules/availability/availability.repository';
 import {
   Bloqueio,
   CONFIGURACOES_PADRAO,
   Configuracoes,
   Expediente,
+  HorarioEspecial,
 } from '../../modules/availability/availability.types';
 import {
   Cliente,
@@ -62,6 +64,9 @@ export class ServicosEmMemoria
 export class ExpedientesEmMemoria
   extends RepositorioEmMemoria<Expediente>
   implements ExpedientesRepository {}
+export class HorariosEspeciaisEmMemoria
+  extends RepositorioEmMemoria<HorarioEspecial>
+  implements HorariosEspeciaisRepository {}
 export class BloqueiosEmMemoria
   extends RepositorioEmMemoria<Bloqueio>
   implements BloqueiosRepository {}

@@ -159,6 +159,20 @@ Content-Type: application/json
   "motivo": "Férias"
 }
 
+### Situação de cada dia (padrão, especial ou fechado), até 62 dias
+GET {{base}}/agenda/dias?de=2026-12-01&ate=2026-12-31
+
+### Mudar o horário só de uma data (substitui as faixas especiais dela)
+PUT {{base}}/agenda/dias/2026-12-20/horarios
+Content-Type: application/json
+
+{
+  "faixas": [{ "horaInicio": "09:00", "horaFim": "13:00" }]
+}
+
+### Voltar a data ao padrão (apaga o horário especial)
+DELETE {{base}}/agenda/dias/2026-12-20/horarios
+
 ### Obter configurações da agenda
 GET {{base}}/agenda/configuracoes
 

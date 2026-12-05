@@ -255,6 +255,83 @@ describe('API REST (e2e)', () => {
     );
   });
 
+  it('muda o horário de um dia só e depois volta ao padrão', async () => {
+    const { clienteId, servicoId } = await prepararAgenda();
+    const livres = () =>
+      http
+        .get('/api/agenda/horarios-livres')
+        .query({ data: SEGUNDA, servicoId });
+
+    const especial = await http
+      .put(`/api/agenda/dias/${SEGUNDA}/horarios`)
+      .send({ faixas: [{ horaInicio: '14:00', horaFim: '16:00' }] })
+      .expect(200);
+    expect(especial.body).toEqual([
+      expect.objectContaining({
+        data: SEGUNDA,
+        horaInicio: '14:00',
+        horaFim: '16:00',
+      }),
+    ]);
+    expect((await livres()).body).toEqual(['14:00', '15:00']);
+
+    const dias = await http
+      .get('/api/agenda/dias')
+      .query({ de: SEGUNDA, ate: '2026-12-08' })
+      .expect(200);
+    expect(dias.body).toEqual([
+      {
+        data: SEGUNDA,
+        situacao: 'especial',
+        faixas: [{ horaInicio: '14:00', horaFim: '16:00' }],
+        bloqueios: [],
+      },
+      { data: '2026-12-08', situacao: 'fechado', faixas: [], bloqueios: [] },
+    ]);
+
+    // A reserva também segue o horário do dia, não o padrão.
+    await http
+      .post('/api/agendamentos')
+      .send({
+        clienteId,
+        servicoId,
+        data: SEGUNDA,
+        horaInicio: '09:00',
+        tipoVisita: 'avaliacao',
+        origem: 'mobile',
+      })
+      .expect(409);
+
+    await http.delete(`/api/agenda/dias/${SEGUNDA}/horarios`).expect(204);
+    expect((await livres()).body).toEqual(['08:00', '09:00', '10:00', '11:00']);
+  });
+
+  it('recusa horário especial e consulta de dias inválidos com 400', async () => {
+    const recusa = async (
+      pedido: ReturnType<typeof http.put>,
+      mensagem: string,
+    ) => {
+      const r = await pedido.expect(400);
+      expect(r.body).toEqual({ mensagem });
+    };
+    await recusa(
+      http.put(`/api/agenda/dias/${SEGUNDA}/horarios`).send({ faixas: [] }),
+      'Informe ao menos uma faixa. Para fechar o dia, use um bloqueio.',
+    );
+    await recusa(
+      http
+        .put('/api/agenda/dias/2026-12-01/horarios')
+        .send({ faixas: [{ horaInicio: '09:00', horaFim: '12:00' }] }),
+      'Não dá para mudar o horário de uma data que já passou.',
+    );
+    await recusa(
+      http
+        .get('/api/agenda/dias')
+        .query({ de: '2026-12-01', ate: '2027-02-01' }),
+      'Consulte no máximo 62 dias de cada vez.',
+    );
+  });
+
   it('remarca e muda o status de um agendamento', async () => {
     const { clienteId, servicoId } = await prepararAgenda();
     const a = await http.post('/api/agendamentos').send({

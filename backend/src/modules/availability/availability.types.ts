@@ -10,6 +10,35 @@ export interface Expediente {
   ativo: boolean;
 }
 
+/** Uma faixa de atendimento de um dia, com intervalo opcional dentro dela. */
+export interface FaixaDeHorario {
+  horaInicio: string;
+  horaFim: string;
+  intervaloInicio?: string;
+  intervaloFim?: string;
+}
+
+/**
+ * Linha da aba `HorariosEspeciais`: faixa que vale só para uma data. Quando a data
+ * tem alguma, elas substituem todas as faixas da semana padrão naquele dia.
+ */
+export interface HorarioEspecial extends FaixaDeHorario {
+  id: string;
+  data: string;
+}
+
+/** Como um dia aparece no calendário (SPEC-03, seção 3). */
+export type SituacaoDoDia = 'padrao' | 'especial' | 'fechado';
+
+export interface DiaDaAgenda {
+  data: string;
+  situacao: SituacaoDoDia;
+  /** Faixas que valem no dia; vazia quando ele está fechado. */
+  faixas: FaixaDeHorario[];
+  /** Bloqueios que tocam o dia, de horas ou de dia inteiro. */
+  bloqueios: Bloqueio[];
+}
+
 /** Linha da aba `Bloqueios`: folga, compromisso ou período indisponível. */
 export interface Bloqueio {
   id: string;

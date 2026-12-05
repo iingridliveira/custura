@@ -12,7 +12,7 @@ import {
 } from '@nestjs/common';
 import { AvailabilityService } from './availability.service';
 import type { DadosDeExpediente, NovoBloqueio } from './availability.service';
-import type { Configuracoes } from './availability.types';
+import type { Configuracoes, FaixaDeHorario } from './availability.types';
 
 @Controller('agenda')
 export class AvailabilityController {
@@ -48,6 +48,25 @@ export class AvailabilityController {
   @HttpCode(204)
   removerExpediente(@Param('id') id: string) {
     return this.agenda.removerExpediente(id);
+  }
+
+  @Get('dias')
+  dias(@Query('de') de: string, @Query('ate') ate: string) {
+    return this.agenda.dias(de, ate);
+  }
+
+  @Put('dias/:data/horarios')
+  substituirHorariosDoDia(
+    @Param('data') data: string,
+    @Body() corpo: { faixas?: Partial<FaixaDeHorario>[] },
+  ) {
+    return this.agenda.substituirHorariosDoDia(data, corpo?.faixas ?? []);
+  }
+
+  @Delete('dias/:data/horarios')
+  @HttpCode(204)
+  removerHorariosDoDia(@Param('data') data: string) {
+    return this.agenda.removerHorariosDoDia(data);
   }
 
   @Get('bloqueios')
