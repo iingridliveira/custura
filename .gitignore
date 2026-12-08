@@ -1,4 +1,5 @@
-.claude/
+# Ajustes pessoais do Claude Code; agentes e skills ficam em .agents/ e entram por link
+.claude/settings.local.json
 
 # Chaves de conta de serviço do Google (projeto-xxxxxxxxxxxx.json) e variáveis locais
 *-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].json
