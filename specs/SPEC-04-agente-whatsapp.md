@@ -8,7 +8,8 @@
     RF17 e a Etapa 3 da especificação principal)
 -   **Escopo:** Backend (`backend/src/agent/`) e um pouco do aplicativo
     Mobile (estado do robô e conversas pausadas)
--   **Status:** Aprovada em 05/12/2026; parte 1 implementada
+-   **Status:** Aprovada em 05/12/2026; parte 1 implementada; da parte 3,
+    o cancelamento pela cliente (4.5) já está pronto
 
 ------------------------------------------------------------------------
 

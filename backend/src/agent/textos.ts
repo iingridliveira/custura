@@ -82,7 +82,14 @@ export const textos = {
   semHorarioMarcado: 'Você não tem horário marcado.',
   meusHorarios: (linhas: string[]) =>
     `Seus próximos horários:\n${linhas.map((l) => `• ${l}`).join('\n')}\n` +
-    'Para cancelar ou remarcar, escreva "atendente" que a Dona Rosa ajuda.',
+    'Para cancelar, escreva "cancelar". Para remarcar, escreva "atendente" que a Dona Rosa ajuda.',
+  qualCancelar: (lista: string[]) =>
+    `Qual horário você quer cancelar? Responda com o número:\n${opcoes(lista)}`,
+  confirmarCancelamento: (data: string, hora: string, lista: string[]) =>
+    `Cancelar ${dataPorExtenso(data)}, às ${hora}?\n${opcoes(lista)}`,
+  cancelado: (data: string, hora: string) =>
+    `Pronto! Seu horário de ${dataPorExtenso(data)}, às ${hora} foi cancelado.`,
+  cancelamentoDesistido: 'Tudo bem, seu horário continua marcado.',
   chamarDonaRosa:
     'Vou chamar a Dona Rosa para te responder. Ela responde assim que puder, por aqui mesmo.',
 };

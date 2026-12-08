@@ -4,6 +4,7 @@ import { FilaExclusiva } from '../common/fila-exclusiva';
 import { somarDias } from '../common/fuso-horario';
 import { Relogio } from '../common/relogio';
 import { normalizarTelefone } from '../common/telefone';
+import type { Agendamento } from '../modules/appointments/appointments.repository';
 import { AppointmentsService } from '../modules/appointments/appointments.service';
 import { AvailabilityService } from '../modules/availability/availability.service';
 import type { TipoVisita } from '../modules/availability/availability.types';
@@ -47,6 +48,8 @@ type Etapa =
   | { tipo: 'dia'; pedido: Pedido; dias: DiaLivre[]; pagina: number }
   | { tipo: 'horario'; pedido: Pedido; dia: DiaLivre; pagina: number }
   | { tipo: 'confirmar'; pedido: Pedido; data: string; hora: string }
+  | { tipo: 'cancelarQual'; agendamentos: Agendamento[] }
+  | { tipo: 'cancelarConfirmar'; agendamento: Agendamento }
   | { tipo: 'humano'; ate: number };
 
 interface Conversa {
@@ -85,6 +88,7 @@ function escolha(texto: string, lista: string[]): number | null {
 
 const PALAVRAS_HUMANO = ['atendente', 'falar com a dona rosa', 'dona rosa'];
 const PALAVRAS_MENU = ['menu', 'voltar', 'recomecar', 'inicio'];
+const OPCOES_DO_CANCELAMENTO = ['Sim, cancelar', 'Não, manter'];
 
 /**
  * Roteiro de atendimento pelo WhatsApp (SPEC-04): identifica a cliente pelo número,
@@ -171,7 +175,15 @@ export class AgenteService {
       conversa = undefined;
     }
     if (!conversa) {
-      await this.iniciar(telefone, respostas, !!respostas.length);
+      const querCancelar = texto === 'cancelar';
+      const nova = await this.iniciar(
+        telefone,
+        respostas,
+        !!respostas.length,
+        !querCancelar,
+      );
+      if (querCancelar && nova.cliente)
+        await this.perguntarQualCancelar(nova, respostas);
       return;
     }
     conversa.atualizadaEm = this.agora();
@@ -179,6 +191,10 @@ export class AgenteService {
     if (PALAVRAS_MENU.includes(texto) && conversa.cliente) {
       this.irPara(conversa, { tipo: 'menu' });
       respostas.push(textos.menu);
+      return;
+    }
+    if (texto === 'cancelar' && conversa.cliente) {
+      await this.perguntarQualCancelar(conversa, respostas);
       return;
     }
 
@@ -198,7 +214,8 @@ export class AgenteService {
     telefone: string,
     respostas: string[],
     recomecando: boolean,
-  ): Promise<void> {
+    mostrarMenu = true,
+  ): Promise<Conversa> {
     const cliente = await this.clientes.buscarPorTelefone(telefone);
     const conversa: Conversa = {
       etapa: { tipo: cliente ? 'menu' : 'nome' },
@@ -209,13 +226,14 @@ export class AgenteService {
     this.conversas.set(telefone, conversa);
     if (!cliente) {
       respostas.push(textos.pedirNome);
-      return;
+      return conversa;
     }
-    respostas.push(
-      recomecando
-        ? textos.menu
-        : `${textos.saudacao(cliente.nome)}\n${textos.menu}`,
-    );
+    const linhas = [
+      recomecando ? '' : textos.saudacao(cliente.nome),
+      mostrarMenu ? textos.menu : '',
+    ].filter(Boolean);
+    if (linhas.length) respostas.push(linhas.join('\n'));
+    return conversa;
   }
 
   private irPara(conversa: Conversa, etapa: Etapa): void {
@@ -443,9 +461,86 @@ export class AgenteService {
         return true;
       }
 
+      case 'cancelarQual': {
+        const lista = etapa.agendamentos.map((a) => this.linhaDoHorario(a));
+        const i = escolha(texto, lista);
+        if (i === null) {
+          respostas.push(`${textos.naoEntendi}\n${textos.qualCancelar(lista)}`);
+          return false;
+        }
+        const agendamento = etapa.agendamentos[i];
+        this.irPara(conversa, { tipo: 'cancelarConfirmar', agendamento });
+        respostas.push(
+          textos.confirmarCancelamento(
+            agendamento.data,
+            agendamento.horaInicio,
+            OPCOES_DO_CANCELAMENTO,
+          ),
+        );
+        return true;
+      }
+
+      case 'cancelarConfirmar': {
+        const { agendamento } = etapa;
+        const i =
+          escolha(texto, OPCOES_DO_CANCELAMENTO) ??
+          (normalizar(texto) === 'nao' ? 1 : null);
+        if (i === null) {
+          respostas.push(
+            `${textos.naoEntendi}\n${textos.confirmarCancelamento(agendamento.data, agendamento.horaInicio, OPCOES_DO_CANCELAMENTO)}`,
+          );
+          return false;
+        }
+        this.irPara(conversa, { tipo: 'menu' });
+        if (i === 1) {
+          respostas.push(`${textos.cancelamentoDesistido}\n${textos.menu}`);
+          return true;
+        }
+        await this.agendamentos.cancelar(agendamento.id);
+        respostas.push(
+          textos.cancelado(agendamento.data, agendamento.horaInicio),
+        );
+        return true;
+      }
+
       case 'humano':
         return true;
     }
+  }
+
+  private async perguntarQualCancelar(
+    conversa: Conversa,
+    respostas: string[],
+  ): Promise<void> {
+    const proximos = await this.proximosHorarios(conversa.cliente!.id);
+    if (!proximos.length) {
+      this.irPara(conversa, { tipo: 'menu' });
+      respostas.push(`${textos.semHorarioMarcado}\n${textos.menu}`);
+      return;
+    }
+    this.irPara(conversa, { tipo: 'cancelarQual', agendamentos: proximos });
+    respostas.push(
+      textos.qualCancelar(proximos.map((a) => this.linhaDoHorario(a))),
+    );
+  }
+
+  /** Pedidos ainda de pé da cliente, de hoje em diante, do mais próximo ao mais distante. */
+  private async proximosHorarios(clienteId: string): Promise<Agendamento[]> {
+    const hoje = this.relogio.agoraEmFortaleza().data;
+    return (await this.agendamentos.historicoDoCliente(clienteId))
+      .filter(
+        (a) =>
+          a.data >= hoje &&
+          (a.status === 'solicitado' || a.status === 'confirmado'),
+      )
+      .sort((a, b) =>
+        (a.data + a.horaInicio).localeCompare(b.data + b.horaInicio),
+      );
+  }
+
+  /** "segunda-feira, 7 de dezembro, às 08:00 · Barra de calça". */
+  private linhaDoHorario(a: Agendamento): string {
+    return `${dataPorExtenso(a.data)}, às ${a.horaInicio} · ${a.servico}`;
   }
 
   private async registrar(
@@ -510,18 +605,7 @@ export class AgenteService {
     conversa: Conversa,
     respostas: string[],
   ): Promise<void> {
-    const hoje = this.relogio.agoraEmFortaleza().data;
-    const proximos = (
-      await this.agendamentos.historicoDoCliente(conversa.cliente!.id)
-    )
-      .filter(
-        (a) =>
-          a.data >= hoje &&
-          (a.status === 'solicitado' || a.status === 'confirmado'),
-      )
-      .sort((a, b) =>
-        (a.data + a.horaInicio).localeCompare(b.data + b.horaInicio),
-      );
+    const proximos = await this.proximosHorarios(conversa.cliente!.id);
     if (!proximos.length) {
       respostas.push(`${textos.semHorarioMarcado}\n${textos.menu}`);
       return;
@@ -530,7 +614,7 @@ export class AgenteService {
       textos.meusHorarios(
         proximos.map(
           (a) =>
-            `${dataPorExtenso(a.data)}, às ${a.horaInicio} · ${a.servico}` +
+            this.linhaDoHorario(a) +
             (a.status === 'solicitado'
               ? ' (aguardando confirmação)'
               : ' (confirmado)'),

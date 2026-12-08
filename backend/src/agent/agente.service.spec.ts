@@ -297,6 +297,64 @@ describe('AgenteService (roteiro do WhatsApp)', () => {
     });
   });
 
+  describe('cancelar (SPEC-04, 4.5)', () => {
+    /** A Ana marca segunda, 7/12, às 08:00 e a conversa volta ao começo. */
+    async function marcarUmHorario(): Promise<void> {
+      await ateOsDias();
+      await diz('1');
+      await diz('1');
+      await diz('1');
+    }
+
+    it('"cancelar" lista os próximos horários e cancela o escolhido sem apagar o registro', async () => {
+      await marcarUmHorario();
+      const lista = await diz('cancelar');
+      expect(lista).toContain('Qual horário você quer cancelar?');
+      expect(lista).toContain(
+        '1. segunda-feira, 7 de dezembro, às 08:00 · Barra de calça',
+      );
+
+      const confirmar = await diz('1');
+      expect(confirmar).toContain(
+        'Cancelar segunda-feira, 7 de dezembro, às 08:00?',
+      );
+      expect(confirmar).toContain('1. Sim, cancelar');
+      expect(confirmar).toContain('2. Não, manter');
+
+      const final = await diz('1');
+      expect(final).toContain(
+        'Pronto! Seu horário de segunda-feira, 7 de dezembro, às 08:00 foi cancelado.',
+      );
+      expect(await repoAgendamentos.listar()).toEqual([
+        expect.objectContaining({ horaInicio: '08:00', status: 'cancelado' }),
+      ]);
+    });
+
+    it('responder "não" na confirmação mantém o horário e volta ao menu', async () => {
+      await marcarUmHorario();
+      await diz('cancelar');
+      await diz('1');
+      const resposta = await diz('nao');
+      expect(resposta).toContain('Tudo bem, seu horário continua marcado.');
+      expect(resposta).toContain('1. Marcar um horário');
+      const [pedido] = await repoAgendamentos.listar();
+      expect(pedido.status).toBe('solicitado');
+    });
+
+    it('sem horário marcado, avisa e mostra o menu', async () => {
+      await diz('oi');
+      const resposta = await diz('cancelar');
+      expect(resposta).toContain('Você não tem horário marcado.');
+      expect(resposta).toContain('1. Marcar um horário');
+    });
+
+    it('"ver meus horários" ensina a escrever "cancelar"', async () => {
+      await marcarUmHorario();
+      await diz('oi');
+      expect(await diz('2')).toContain('Para cancelar, escreva "cancelar".');
+    });
+  });
+
   describe('atendimento humano', () => {
     it('"atendente" a qualquer momento passa para a Dona Rosa e o robô se cala', async () => {
       await diz('oi');
