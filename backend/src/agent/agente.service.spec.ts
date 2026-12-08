@@ -297,6 +297,76 @@ describe('AgenteService (roteiro do WhatsApp)', () => {
     });
   });
 
+  // Cenários escritos a partir dos critérios de aceite do MVP (spec principal, seção 13).
+  describe('Funcionalidade: agendamento pelo WhatsApp respeita a agenda da costureira', () => {
+    it('Cenário: horário já ocupado não é oferecido à cliente', async () => {
+      // Dado que a Dona Rosa já marcou a Carla na segunda, 7/12, às 08:00
+      const carla = await clientes.cadastrar({
+        nome: 'Carla',
+        telefone: '85911112222',
+      });
+      const [barra] = await servicos.listar();
+      await agendamentos.criar(
+        {
+          clienteId: carla.id,
+          servicoId: barra.id,
+          data: '2026-12-07',
+          horaInicio: '08:00',
+          tipoVisita: 'avaliacao',
+        },
+        'mobile',
+      );
+
+      // Quando a Ana pede os horários de segunda, 7/12, pelo WhatsApp
+      await ateOsDias();
+      const horarios = await diz('1');
+
+      // Então só o horário das 09:00 é oferecido
+      expect(horarios).toContain('1. 09:00');
+      expect(horarios).not.toContain('08:00');
+    });
+
+    it('Cenário: dia bloqueado não aparece entre os dias livres', async () => {
+      // Dado que a Dona Rosa bloqueou a segunda, 7/12
+      await disponibilidade.criarBloqueio({
+        data: '2026-12-07',
+        diaInteiro: true,
+        motivo: 'Consulta médica',
+      });
+
+      // Quando a Ana chega à escolha do dia pelo WhatsApp
+      const dias = await ateOsDias();
+
+      // Então o dia 7/12 não aparece e a próxima segunda é a primeira opção
+      expect(dias).not.toContain('7 de dezembro');
+      expect(dias).toContain('1. segunda-feira, 14 de dezembro');
+    });
+
+    it('Cenário: pedido feito pelo WhatsApp aparece na agenda que o app e o painel usam', async () => {
+      // Dado que a Ana confirmou um pedido para segunda, 7/12, às 08:00 pelo WhatsApp
+      await ateOsDias();
+      await diz('1');
+      await diz('1');
+      await diz('1');
+
+      // Quando a costureira consulta a agenda do dia 7/12
+      const agendaDoDia = await agendamentos.listar({
+        de: '2026-12-07',
+        ate: '2026-12-07',
+      });
+
+      // Então o pedido aparece aguardando confirmação, com origem WhatsApp
+      expect(agendaDoDia).toEqual([
+        expect.objectContaining({
+          horaInicio: '08:00',
+          servico: 'Barra de calça',
+          status: 'solicitado',
+          origem: 'whatsapp',
+        }),
+      ]);
+    });
+  });
+
   describe('cancelar (SPEC-04, 4.5)', () => {
     /** A Ana marca segunda, 7/12, às 08:00 e a conversa volta ao começo. */
     async function marcarUmHorario(): Promise<void> {
