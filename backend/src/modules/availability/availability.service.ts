@@ -374,6 +374,11 @@ export class AvailabilityService {
       }
       c.tiposVisitaDisponiveis = [...new Set(tipos)];
     }
+    if (alteracao.roboAtivo !== undefined) {
+      if (typeof alteracao.roboAtivo !== 'boolean')
+        throw new DadosInvalidosError('roboAtivo deve ser true ou false.');
+      c.roboAtivo = alteracao.roboAtivo;
+    }
     return this.configuracoes.salvar(c);
   }
 

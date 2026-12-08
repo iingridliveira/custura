@@ -2,3 +2,6 @@ node_modules/
 dist/
 coverage/
 .env
+
+# Sessão do WhatsApp do robô (dá acesso à conta do ateliê): nunca versionar.
+dados/

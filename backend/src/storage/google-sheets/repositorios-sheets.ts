@@ -205,7 +205,10 @@ export class AgendamentosSheets
 
 // ---- Configurações (aba chave/valor) ----
 
-type CampoNumerico = Exclude<keyof Configuracoes, 'tiposVisitaDisponiveis'>;
+type CampoNumerico = Exclude<
+  keyof Configuracoes,
+  'tiposVisitaDisponiveis' | 'roboAtivo'
+>;
 
 const CHAVES_NUMERICAS: Record<string, CampoNumerico> = {
   passo_min: 'passoMin',
@@ -214,6 +217,8 @@ const CHAVES_NUMERICAS: Record<string, CampoNumerico> = {
   intervalo_entre_atendimentos_min: 'intervaloEntreAtendimentosMin',
 };
 const CHAVE_TIPOS = 'tipos_visita_disponiveis';
+const CHAVE_ROBO = 'robo_ativo';
+const SIM_NAO: Record<string, boolean> = { sim: true, nao: false, não: false };
 
 /** Linhas criadas numa planilha nova. As sem valor são para a costureira preencher. */
 export const LINHAS_PADRAO_CONFIGURACOES: string[][] = [
@@ -244,6 +249,11 @@ export const LINHAS_PADRAO_CONFIGURACOES: string[][] = [
     CHAVE_TIPOS,
     CONFIGURACOES_PADRAO.tiposVisitaDisponiveis.join(','),
     'Tipos de visita aceitos, separados por vírgula',
+  ],
+  [
+    CHAVE_ROBO,
+    'sim',
+    'O robô do WhatsApp responde as clientes (sim/não). "não" pausa o robô',
   ],
   [
     'politica_cancelamento',
@@ -295,6 +305,10 @@ export class ConfiguracoesSheets implements ConfiguracoesRepository {
             throw erro(`uma lista com ${TIPOS_DE_VISITA.join(' e/ou ')}`);
           }
           cfg.tiposVisitaDisponiveis = tipos as TipoVisita[];
+        } else if (chave === CHAVE_ROBO) {
+          const ativo = SIM_NAO[valor.toLowerCase()];
+          if (ativo === undefined) throw erro('sim ou não');
+          cfg.roboAtivo = ativo;
         }
       }
       return cfg;
@@ -310,6 +324,7 @@ export class ConfiguracoesSheets implements ConfiguracoesRepository {
             [chave, String(configuracoes[campo])] as [string, string],
         ),
         [CHAVE_TIPOS, configuracoes.tiposVisitaDisponiveis.join(',')],
+        [CHAVE_ROBO, configuracoes.roboAtivo ? 'sim' : 'não'],
       ];
       const novas: string[][] = [];
       for (const [chave, valor] of valores) {

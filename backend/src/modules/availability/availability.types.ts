@@ -66,6 +66,8 @@ export interface Configuracoes {
   diasMaximosFuturo: number;
   /** Folga obrigatória entre dois atendimentos. */
   intervaloEntreAtendimentosMin: number;
+  /** "Pausar o robô" do app: false deixa todas as conversas do WhatsApp para a Dona Rosa. */
+  roboAtivo: boolean;
 }
 
 export const CONFIGURACOES_PADRAO: Configuracoes = {
@@ -74,4 +76,5 @@ export const CONFIGURACOES_PADRAO: Configuracoes = {
   antecedenciaMinimaMin: 120,
   diasMaximosFuturo: 30,
   intervaloEntreAtendimentosMin: 0,
+  roboAtivo: true,
 };

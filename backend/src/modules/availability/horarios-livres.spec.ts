@@ -28,6 +28,7 @@ function contexto(extra: Partial<ContextoDeAgenda> = {}): ContextoDeAgenda {
       passoMin: 60,
       antecedenciaMinimaMin: 0,
       diasMaximosFuturo: 30,
+      roboAtivo: true,
       intervaloEntreAtendimentosMin: 0,
     },
     agora: { data: '2026-12-03', hora: '10:00' },

@@ -455,3 +455,31 @@ describe('AvailabilityService — dias com horário livre', () => {
     );
   });
 });
+
+describe('AvailabilityService — configurações', () => {
+  let agenda: AvailabilityService;
+
+  beforeEach(() => {
+    agenda = new AvailabilityService(
+      new ExpedientesEmMemoria(),
+      new HorariosEspeciaisEmMemoria(),
+      new BloqueiosEmMemoria(),
+      new ConfiguracoesEmMemoria(),
+      new AgendamentosEmMemoria(),
+      new ServicesService(new ServicosEmMemoria()),
+      new RelogioFixo('2026-12-03T13:00:00Z'),
+    );
+  });
+
+  it('começa com o robô do WhatsApp atendendo e deixa pausar', async () => {
+    expect((await agenda.obterConfiguracoes()).roboAtivo).toBe(true);
+    await agenda.atualizarConfiguracoes({ roboAtivo: false });
+    expect((await agenda.obterConfiguracoes()).roboAtivo).toBe(false);
+  });
+
+  it('recusa pausa do robô que não seja verdadeiro ou falso', async () => {
+    await expect(
+      agenda.atualizarConfiguracoes({ roboAtivo: 'não' as unknown as boolean }),
+    ).rejects.toThrow(DadosInvalidosError);
+  });
+});

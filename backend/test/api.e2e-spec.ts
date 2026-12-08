@@ -7,6 +7,8 @@ import { configurarApp } from '../src/configurar-app';
 import { Relogio, RelogioFixo } from '../src/common/relogio';
 import { ErroDeArmazenamento } from '../src/common/erros';
 import { ClientesRepository } from '../src/modules/customers/customers.repository';
+import { AbridorDeConexao } from '../src/agent/whatsapp/conexao';
+import { AbridorFalso } from '../src/agent/whatsapp/whatsapp-falso';
 
 /** O corpo das respostas vem como `any`; aqui ele é lido como um registro de texto. */
 const corpo = (r: { body: unknown }) => r.body as Record<string, string>;
@@ -22,6 +24,9 @@ describe('API REST (e2e)', () => {
     const modulo = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(Relogio)
       .useValue(new RelogioFixo('2026-12-03T13:00:00Z'))
+      // Nunca o WhatsApp de verdade nos testes, mesmo com WHATSAPP_ATIVO no ambiente.
+      .overrideProvider(AbridorDeConexao)
+      .useValue(new AbridorFalso())
       .compile();
     app = modulo.createNestApplication();
     configurarApp(app);
@@ -373,5 +378,21 @@ describe('API REST (e2e)', () => {
       .expect((r) =>
         expect(r.headers['access-control-allow-origin']).toBeUndefined(),
       );
+  });
+
+  it('mostra o estado do WhatsApp e deixa pausar o robô', async () => {
+    await http
+      .get('/api/whatsapp/status')
+      .expect(200)
+      .expect((r) =>
+        expect(r.body).toEqual({ estado: 'desligado', roboAtivo: true }),
+      );
+    await http
+      .patch('/api/agenda/configuracoes')
+      .send({ roboAtivo: false })
+      .expect(200);
+    await http
+      .get('/api/whatsapp/status')
+      .expect((r) => expect(corpo(r).roboAtivo).toBe(false));
   });
 });

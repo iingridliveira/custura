@@ -251,6 +251,22 @@ describe('repositórios no Google Sheets', () => {
       );
     });
 
+    it('lê "não" em robo_ativo como robô pausado', async () => {
+      const linhas = planilha.abas.get('Configuracoes') ?? [];
+      linhas.find((l) => l[0] === 'robo_ativo')![1] = 'Não';
+      expect((await new ConfiguracoesSheets(planilha).obter()).roboAtivo).toBe(
+        false,
+      );
+    });
+
+    it('grava a pausa do robô como sim/não', async () => {
+      const repo = new ConfiguracoesSheets(planilha);
+      await repo.salvar({ ...CONFIGURACOES_PADRAO, roboAtivo: false });
+      const linhas = planilha.abas.get('Configuracoes') ?? [];
+      expect(linhas.find((l) => l[0] === 'robo_ativo')?.[1]).toBe('não');
+      expect((await repo.obter()).roboAtivo).toBe(false);
+    });
+
     it('grava só o valor, mantendo descrição e outras configurações', async () => {
       const repo = new ConfiguracoesSheets(planilha);
       await repo.salvar({ ...CONFIGURACOES_PADRAO, diasMaximosFuturo: 60 });
