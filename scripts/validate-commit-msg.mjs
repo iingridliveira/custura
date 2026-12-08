@@ -5,6 +5,29 @@
  * Os erros já trazem instruções de correção, legíveis por pessoas e por agentes de IA.
  */
 import { readFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+
+const GATO_GRITANDO_GIF = "https://media.tenor.com/--3RJN4uY1QAAAAC/cat-screaming-cat.gif";
+
+// Mostra o gato gritando quando o commit é barrado. Desligue com COMMIT_CAT=0.
+function gritaGato() {
+  if (process.env.COMMIT_CAT === "0") return;
+  console.error(String.raw`
+       /\_/\
+      ( O O )   AAAAAAAAAAAAHHHH!
+      (  O  )
+     /|  ^  |\
+`);
+  if (process.env.CI) return;
+  if (process.platform === "linux" && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) return;
+  const [cmd, args] =
+    process.platform === "darwin" ? ["open", [GATO_GRITANDO_GIF]]
+    : process.platform === "win32" ? ["cmd", ["/c", "start", "", GATO_GRITANDO_GIF]]
+    : ["xdg-open", [GATO_GRITANDO_GIF]];
+  try {
+    spawn(cmd, args, { detached: true, stdio: "ignore" }).on("error", () => {}).unref();
+  } catch {}
+}
 
 const TYPES = {
   feat: "nova funcionalidade",
@@ -106,5 +129,6 @@ if (errors.length) {
   console.error("  Padrão: <tipo>(<escopo>): <descrição no imperativo, minúscula, sem ponto>");
   console.error("  Exemplo: fix(checkout): corrige arredondamento do frete\n");
   console.error("  Regras completas: seção \"Padrão de commits\" no AGENTS.md\n");
+  gritaGato();
   process.exit(1);
 }
